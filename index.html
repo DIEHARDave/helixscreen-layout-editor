@@ -60,6 +60,13 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 table.plist { width: 100%; border-collapse: collapse; font-size: 12px; }
 table.plist td, table.plist th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; }
 table.plist input, table.plist select { width: 100%; }
+@font-face { font-family: "mdi"; src: url("https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "helixcustom"; src: url("data:font/ttf;base64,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") format("truetype"); }
+.ic { font-family: "mdi", "helixcustom"; line-height: 1; font-style: normal; }
+.tile .ic { color: #cfe0ff; }
+.pal .ic { width: 20px; font-size: 16px; color: var(--dim); text-align: center; margin-right: 4px; }
+#scanList .pal { align-items: flex-start; }
+#scanList .pal .n { white-space: normal; }
 @media (max-width: 1000px) { main { grid-template-columns: 1fr; } aside { max-height: none; } }
 </style>
 </head>
@@ -67,12 +74,14 @@ table.plist input, table.plist select { width: 100%; }
 <header>
   <h1>HelixScreen Layout Editor</h1>
   <select id="printerSel" title="Printer"></select>
+  <button id="btnScan">Find printers…</button>
   <button id="btnPrinters">Printers…</button>
   <button id="btnConnect" class="primary">Read from printer</button>
   <label class="row" style="margin:0"><button id="btnOpen">Open settings.json…</button><input type="file" id="fileIn" accept=".json,application/json" hidden></label>
   <select id="screenSel" title="Screen"></select>
   <button id="btnUndo" disabled title="Ctrl+Z">Undo</button>
-  <button id="btnExport" class="primary" disabled>Export settings.json</button>
+  <button id="btnExport" disabled>Export settings.json</button>
+  <button id="btnApply" class="primary" disabled>Apply on printer</button>
 </header>
 <main>
   <aside class="left">
@@ -96,10 +105,18 @@ table.plist input, table.plist select { width: 100%; }
   </aside>
 </main>
 
+<dialog id="dlgScan">
+  <h3 style="margin-top:0">Find printers</h3>
+  <p class="small">Looks for Moonraker on every address of the subnet, then reads each printer's HelixScreen setup. Only printers whose Moonraker allows this page (cors_domains) can be read.</p>
+  <div class="row"><label>Subnet <input id="scanNet" size="12" placeholder="192.168.1"></label><span class="small">.1 – .254, port</span><input id="scanPort" type="number" value="7125" style="width:70px"><button id="btnScanGo" class="primary">Scan</button><span id="scanStatus" class="small"></span></div>
+  <div id="scanList" style="max-height:55vh;overflow-y:auto;margin-top:8px"></div>
+  <div class="row" style="justify-content:space-between;margin-top:10px"><button id="btnScanAddAll" disabled>Add all found</button><button id="btnScanClose" class="primary">Done</button></div>
+</dialog>
+
 <dialog id="dlgPrinters">
   <h3 style="margin-top:0">Printers</h3>
   <p class="small">Stored in this browser only. "Config path" is settings.json relative to Moonraker's <code>config</code> root, when Moonraker can see it (leave empty if not).</p>
-  <table class="plist"><thead><tr><th>Name</th><th>Moonraker URL</th><th>Screen</th><th>Platform</th><th>SSH user@host</th><th>settings.json path</th><th>Config path</th><th></th></tr></thead><tbody id="plistBody"></tbody></table>
+  <table class="plist"><thead><tr><th>Name</th><th>Moonraker URL</th><th>Screen</th><th>Platform</th><th>SSH user@host</th><th>settings.json path</th><th>Config path</th><th>Moonraker service</th><th></th></tr></thead><tbody id="plistBody"></tbody></table>
   <div class="row" style="justify-content:space-between;margin-top:10px">
     <button id="btnAddPrinter">Add printer</button>
     <span><button id="btnResetPrinters">Reset to defaults</button> <button id="btnClosePrinters" class="primary">Done</button></span>
@@ -172,6 +189,18 @@ for (const r of CATALOG_ROWS) {
     maxc: r[7], maxr: r[8], stepc: r[9], stepr: r[10], gate: r[11],
     screen: r[12].includes("s"), multi: r[12].includes("m"), build: r[12].includes("b") };
 }
+// Icons: HelixScreen icon names -> codepoints (include/ui_icon_codepoints.h, helixscreen 392b726bf6).
+// F0000+ are Material Design Icons; FE000+ are HelixScreen's own icons (embedded font below).
+const ICON_CP = {"alert":"F0026","alert_circle":"F0028","alert_octagon":"F0029","alpha_a_circle":"F0BEC","animation":"F05D8","animation_play":"F093A","archive_arrow_down":"F1259","arrow_down":"F0045","arrow_down_bold":"F072E","arrow_expand_down":"F0796","arrow_expand_up":"F0799","arrow_left":"F004D","arrow_left_bold":"F0731","arrow_left_right":"F0E73","arrow_left_thick":"F004E","arrow_right":"F0054","arrow_right_bold":"F0734","arrow_up":"F005D","arrow_up_bold_circle":"F005F","arrow_up_circle":"F0CE1","arrow_up_down":"F0E79","arrow_up_right":"F17BF","axis_arrow":"F0D49","axis_x_arrow":"F0D4C","axis_y_arrow":"F0D51","axis_z_arrow":"F0D55","back":"F0141","backspace":"F0B5C","bed":"F02E3","bell":"F009A","block_helper":"F00AD","bluetooth":"F00AF","bluetooth_connect":"F00B1","book":"F05DA","bug":"F00E4","camera_timer":"F0109","cancel":"F073A","cash":"F0114","chart_line":"F012A","check":"F012C","check_bold":"F0E1E","check_box":"F0132","check_box_outline_blank":"F0131","check_circle":"F05E1","chevron_down":"F0140","chevron_left":"F0141","chevron_right":"F0142","chevron_up":"F0143","circle_medium":"F09DE","clock":"F0150","close":"F0156","close_circle":"F0159","code_braces":"F0169","code_tags":"F0174","cog":"F0493","cog_outline":"F08BB","cog_refresh":"F145E","console":"F018D","content_copy":"F018F","content_cut":"F0190","content_paste":"F0192","coolant_temperature":"F03C8","cooldown":"F0717","crosshairs_gps":"F01A4","cube":"F01A7","cube_outline":"F01A7","cursor_move":"F01BE","dashboard":"F056E","database":"F01BC","debug_step_over":"F01B7","delete":"F01B4","dots_vertical":"F01D9","download":"F01DA","eject":"F01EA","electric_switch":"F0E9F","engine":"F01FA","engine_off":"F0A46","ethernet":"F0200","expand_all":"F004C","eye":"F0208","eye_off":"F0209","fan":"F0210","fan_off":"F081D","filament":"FE001","filament_alert":"FE003","filament_outline":"FE002","filament_sensor":"F0E5B","filament_sensor_alert":"F11C0","filter":"F0232","fine_tune":"F062E","fire":"F0238","flash":"F0241","folder":"F024B","folder_arrow_up":"F19F0","folder_home":"F10B5","folder_open":"F0770","folder_upload":"F0259","fridge_industrial":"F15EE","gauge":"F029A","grid_large":"F0758","grid_off":"F02C2","grid_view":"F0570","hand":"F182D","heat_wave":"F1A45","heater":"F18B8","help":"F0625","help_circle":"F02D7","home":"F02DC","home_import":"F0F9C","home_outline":"F06A1","home_thermometer":"F0F54","hourglass":"F051F","image_area":"F02EB","image_broken_variant":"F02EE","inbox_outline":"F1274","infinity":"F06E4","info":"F02FC","info_circle":"F02FC","info_outline":"F02FD","inputshaper":"F095B","inventory":"F03D6","keyboard":"F030C","lan":"F0317","layers":"F0328","leaf":"F032A","led_strip":"F07D6","light":"F0335","light_off":"F0E4F","lightbulb_on":"F06E8","lightbulb_on_10":"F1A4E","lightbulb_on_20":"F1A4F","lightbulb_on_30":"F1A50","lightbulb_on_40":"F1A51","lightbulb_on_50":"F1A52","lightbulb_on_60":"F1A53","lightbulb_on_70":"F1A54","lightbulb_on_80":"F1A55","lightbulb_on_90":"F1A56","lightbulb_outline":"F0336","link":"F0339","list":"F0279","lock":"F033E","lock_open":"F0FC6","magnet":"F0347","magnify":"F0349","magnify_scan":"F1276","message":"F0369","minus":"F0374","move":"F004C","network":"F0200","nfc_variant":"F0398","notifications":"F009A","nozzle":"F0E5B","nozzle_alert":"F11C0","nozzle_outline":"F0E5C","palette":"F03D8","pause":"F03E4","pencil":"F03EB","play":"F040A","play_circle":"F040C","plus":"F0415","power":"F0425","power_cycle":"F0901","power_off":"F0902","power_on":"F0903","power_plug":"F06A5","power_plug_battery":"F1C3B","power_plug_off":"F06A6","power_plug_outline":"F1425","power_socket":"F0427","power_socket_au":"F0905","power_socket_ch":"F0FB3","power_socket_de":"F1107","power_socket_eu":"F07E7","power_socket_fr":"F1108","power_socket_it":"F14FF","power_socket_jp":"F1109","power_socket_uk":"F07E8","power_socket_us":"F07E9","power_standby":"F0906","print":"F042A","printer":"F042A","printer_3d":"F042B","progress_clock":"F0996","prohibited":"F00AD","puzzle_outline":"F0A66","qrcode_scan":"F0433","question_circle":"F02D7","rabbit":"F0907","radiator":"F0438","redo":"F044E","refresh":"F0450","remote_desktop":"F08B9","restart":"F0709","resume":"F040C","robot":"F06A9","rotate_3d":"F0EC7","rotate_left":"F0465","rotate_right":"F0467","router":"F0469","ruler":"F046D","script_text":"F0BC2","sd":"F0479","send":"F048A","sensor":"F0D91","settings":"F0493","settings_outline":"F08BB","sine_wave":"F095B","sleep":"F04B2","source_branch":"F062C","speed":"F04C5","speed_down":"F0F86","speed_up":"F0F85","spirit_level":"F14F1","spoolman":"FE000","star":"F04CE","star_outline":"F04D2","stop":"F04DB","swap_horizontal":"F04E1","swap_vertical":"F04E2","sync":"F04E6","sysinfo":"F02FC","target":"F04FE","television_classic":"F07F4","thermometer":"F050F","thermometer_lines":"F0510","thermometer_minus":"F0E04","thermometer_off":"F1531","thermometer_plus":"F0E05","thermometer_probe":"F1B2B","toolbox_outline":"F09AD","tortoise":"F0D3B","toy_brick_outline":"F128D","train_flatbed":"F1B35","translate":"F05CA","trash_can_outline":"F0A7A","tray_arrow_up":"F011D","triangle_exclamation":"F0026","tune":"F062E","tune_variant":"F1542","tune_vertical_variant":"F1543","undo":"F054C","update":"F06B0","usb":"F0553","vibrate":"F0566","video":"F0567","video_off":"F0568","view_dashboard":"F056E","view_grid":"F0570","view_list":"F0572","volume_high":"F057E","volume_low":"F0580","volume_off":"F0581","water":"F058C","waveform":"F147D","webcam":"F05A0","weight":"F05A1","wifi":"F05A9","wifi_alert":"F16B5","wifi_check":"F16BD","wifi_lock":"F16BF","wifi_off":"F05AA","wifi_strength_1":"F091F","wifi_strength_1_alert":"F0920","wifi_strength_1_lock":"F0921","wifi_strength_2":"F0922","wifi_strength_2_lock":"F0924","wifi_strength_3":"F0925","wifi_strength_3_lock":"F0927","wifi_strength_4":"F0928","wifi_strength_4_lock":"F092A","wrench":"F1323","xmark":"F0156","z_closer":"F072E","z_farther":"F0737"};
+// Default icon per widget (src/system/panel_widget_registry.cpp).
+const WIDGET_ICON = {"printer_image":"rotate_3d","print_status":"printer_3d","shutdown":"power","lock":"lock","power_device":"power_cycle","network":"wifi_strength_4","firmware_restart":"cog_refresh","tool_switcher":"arrow_left_right","led":"lightbulb_outline","led_controls":"led_strip","fan_stack":"fan","fan":"fan","temperature":"thermometer","nozzle_temps":"thermometer","bed_temperature":"radiator","chamber_temperature":"fridge_industrial","temp_stack":"thermometer","thermistor":"thermometer","temp_graph":"chart_line","preheat":"heat_wave","ams":"filament","bypass":"source_branch","active_spool":"inventory","filament":"filament_sensor_alert","filament_ops":"filament","humidity":"water","width_sensor":"ruler","favorite_macro":"play","macros":"script_text","motion":"cursor_move","clock":"clock","host_health":"gauge","control_buttons":"pause","job_queue":"progress_clock","speed_flow":"speed","exclude_map":"debug_step_over","dryer":"heat_wave","z_offset":"axis_z_arrow","bed_mesh_tile":"grid_large","toolhead":"axis_arrow","tips":"help_circle","clog_detection":"gauge","filament_buffer":"arrow_up_down","display_message":"message","print_stats":"printer_3d","maintenance":"wrench","gcode_console":"console","camera":"webcam","notifications":"notifications"};
+function glyph(cp) { return cp ? String.fromCodePoint(parseInt(cp, 16)) : ""; }
+function iconFor(w) {
+  const cfgIcon = w && w.config && typeof w.config.icon === "string" ? w.config.icon : "";
+  const id = typeof w === "string" ? w : w.id;
+  return glyph(ICON_CP[cfgIcon] || ICON_CP[WIDGET_ICON[id.split(":")[0]]] || ICON_CP.puzzle || "");
+}
+
 // Unknown ids (plugin widgets): 2x2 default, whole-cell steps.
 function def(id) {
   const base = id.split(":")[0];
@@ -183,18 +212,45 @@ function displayName(id) {
   return d.name + n;
 }
 
-// Measured home-grid content boxes (tests/test_helpers/measured_grids.h).
+// Home-grid content boxes measured by HelixScreen (tests/test_helpers/measured_grids.h),
+// except entries marked est (worked out from the grid formula, not measured).
+// printers: who typically has this panel, from HelixScreen's build targets and printer
+// database plus panels read on real printers. "(any)" entries are generic screens.
 const SCREENS = [
-  { key: "480x272", w: 480, h: 272, cw: 430, ch: 264, gap: 2, cols: 12, rows: 8, note: "Micro (FLSUN T1, AD5M, CC1)" },
-  { key: "480x320", w: 480, h: 320, cw: 418, ch: 312, gap: 2, cols: 10, rows: 8, note: "Tiny (Snapmaker U1)" },
-  { key: "800x480", w: 800, h: 480, cw: 710, ch: 466, gap: 5, cols: 12, rows: 8, note: "Medium" },
-  { key: "1024x600", w: 1024, h: 600, cw: 904, ch: 584, gap: 10, cols: 16, rows: 10, note: "Large" },
-  { key: "1280x720", w: 1280, h: 720, cw: 1128, ch: 700, gap: 10, cols: 16, rows: 10, note: "XLarge" },
-  { key: "1920x1080", w: 1920, h: 1080, cw: 1720, ch: 1056, gap: 12, cols: 24, rows: 14, note: "XXLarge" },
-  { key: "320x240", w: 320, h: 240, cw: 270, ch: 232, gap: 2, cols: 8, rows: 6, note: "Micro" },
-  { key: "480x800", w: 480, h: 800, cw: 466, ch: 664, gap: 5, cols: 8, rows: 12, note: "Portrait" },
-  { key: "272x480", w: 272, h: 480, cw: 264, ch: 394, gap: 2, cols: 8, rows: 12, note: "Portrait" },
+  { key: "480x272", w: 480, h: 272, cw: 430, ch: 264, gap: 2, cols: 12, rows: 8, size: "Micro",
+    printers: ["FLSUN T1 Pro", "Elegoo Centauri Carbon", "Creality Ender-3 V3 KE", "Sovol SV06 ACE", "Sovol SV06 Plus ACE", "Qidi Q2", "4.3\" Pi screens (any)"] },
+  { key: "480x320", w: 480, h: 320, cw: 418, ch: 312, gap: 2, cols: 10, rows: 8, size: "Tiny",
+    printers: ["Snapmaker U1", "3.5\" Pi screens (any)"] },
+  { key: "480x400", w: 480, h: 400, cw: 410, ch: 390, gap: 4, cols: 10, rows: 10, size: "Small", est: true,
+    printers: ["Creality K1", "Creality K1C", "Creality K1 Max", "Creality K1 SE"] },
+  { key: "800x480", w: 800, h: 480, cw: 710, ch: 466, gap: 5, cols: 12, rows: 8, size: "Medium",
+    printers: ["FlashForge Adventurer 5M", "FlashForge Adventurer 5M Pro", "FlashForge Adventurer 5X", "FlashForge Creator 5 Pro", "Creality Ender-3 V3", "5\" and 7\" Pi screens (any)"] },
+  { key: "1024x600", w: 1024, h: 600, cw: 904, ch: 584, gap: 10, cols: 16, rows: 10, size: "Large",
+    printers: ["7\" HDMI screens, e.g. BTT HDMI7 (any)"] },
+  { key: "1280x720", w: 1280, h: 720, cw: 1128, ch: 700, gap: 10, cols: 16, rows: 10, size: "XLarge",
+    printers: ["HDMI screens and monitors (any)"] },
+  { key: "1920x1080", w: 1920, h: 1080, cw: 1720, ch: 1056, gap: 12, cols: 24, rows: 14, size: "XXLarge",
+    printers: ["HDMI monitors (any)"] },
+  { key: "320x240", w: 320, h: 240, cw: 270, ch: 232, gap: 2, cols: 8, rows: 6, size: "Micro",
+    printers: ["Creality Hi"] },
+  { key: "480x800", w: 480, h: 800, cw: 466, ch: 664, gap: 5, cols: 8, rows: 12, size: "Portrait",
+    printers: ["Creality K2", "Creality K2 Plus", "Creality K2 Pro"] },
+  { key: "272x480", w: 272, h: 480, cw: 264, ch: 394, gap: 2, cols: 8, rows: 12, size: "Portrait",
+    printers: ["4.3\" screens mounted upright (any)"] },
 ];
+// Matches a model name or hostname ("FLSUN T1 Pro", "FLSunT1Pro") to a screen.
+function screenForModel(model) {
+  if (!model) return null;
+  const compact = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const m = compact(model);
+  let best = null, bestLen = 0;
+  for (const s of SCREENS) for (const p of s.printers) {
+    if (p.includes("(any)")) continue;
+    const full = compact(p), noBrand = compact(p.split(" ").slice(1).join(" "));
+    for (const n of [full, noBrand]) if (n.length >= 3 && m.startsWith(n) && n.length > bestLen) { best = s; bestLen = n.length; }
+  }
+  return best;
+}
 
 // Keys HelixScreen's write_to() owns and erases before writing a home node.
 const OWNED_KEYS = ["anchors", "default", "layout_units", "legacy_rows", "grid", "parked_grids"];
@@ -222,11 +278,20 @@ const PLATFORMS = {
     start: "/userdata/helixscreen/config/helixscreen.init start",
   },
   generic_init: {
-    name: "Other (edit the commands)",
-    stop: "<command that stops HelixScreen>",
-    start: "<command that starts HelixScreen>",
+    name: "Generic install (helixscreen.init in the install folder, or systemd)",
+    stop: "",
+    start: "",
   },
 };
+// Stop/start commands for a printer. Generic installs use the install folder's
+// helixscreen.init when we know the folder, else systemd, else any init script.
+function platformCmds(pr) {
+  const p = PLATFORMS[pr.platform] || PLATFORMS.generic_init;
+  if (p.stop) return p;
+  const init = pr.install ? pr.install.replace(/\/$/, "") + "/config/helixscreen.init" : "";
+  const any = (verb) => (init ? `${init} ${verb}` : `systemctl ${verb} helixscreen 2>/dev/null || for f in /etc/init.d/*helixscreen*; do $f ${verb}; done`);
+  return { name: p.name, stop: any("stop") + "; sleep 2", start: any("start") };
+}
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 let printers = load("hle.printers", null) || structuredClone(DEFAULT_PRINTERS);
@@ -295,7 +360,7 @@ function loadHome(home, fromLabel) {
   if (!S.pages.length) S.pages.push({ id: "main", widgets: [] });
   S.mainPage = Number.isInteger(home && home.main_page_index) && home.main_page_index < S.pages.length ? home.main_page_index : 0;
   S.nextPageId = Number.isInteger(home && home.next_page_id) && home.next_page_id > 0 ? home.next_page_id : S.pages.length;
-  S.page = 0; S.sel = null; S.history = []; $("btnUndo").disabled = true;
+  S.page = 0; S.sel = null; S.history = []; $("btnUndo").disabled = true; S.loaded = true;
 
   const grid = parseGrid(home && home.grid);
   if (home && home.layout_units === "cells_v21") msg("This layout uses pre-v22 cell coordinates (cells_v21). Open it once on the printer's current HelixScreen so it converts, then load it again.", "bad");
@@ -391,7 +456,12 @@ function render() {
   renderPages(); renderGrid(); renderPalette(); renderInspector(); renderCopyHelp();
   $("btnExport").disabled = !S.doc;
   $("btnExport").title = S.doc ? "" : "Open the printer's settings.json first (exporting needs the whole file).";
+  const pr = printers[printerIdx], can = canApply(pr);
+  $("btnApply").disabled = !can || !S.loaded;
+  $("btnApply").title = can ? "Stop HelixScreen, back up and replace settings.json, start it again, all through Moonraker."
+    : "This printer needs the manual copy: Moonraker can't see settings.json or can't stop/start HelixScreen (see Printers…).";
 }
+function canApply(pr) { return !!(pr && pr.cfgPath && pr.service); }
 
 function renderPages() {
   const el = $("pages"); el.innerHTML = "";
@@ -453,7 +523,11 @@ function makeTile(w, p) {
   el.className = "tile" + (S.sel === w.id ? " sel" : "") + (gs === false ? " gated" : "") + (d.screen ? " screen" : "") + (pr.length ? " invalid" : "");
   const fs = Math.max(9, Math.min(13, geo.th * 0.5));
   el.style.fontSize = fs + "px";
-  el.innerHTML = `<div class="nm">${esc(displayName(w.id))}</div><div class="sz">${w.colspan}x${w.rowspan}</div><div class="handle"></div>`;
+  const icSize = Math.max(12, Math.min(geo.tw * w.colspan, geo.th * w.rowspan) * 0.38);
+  const showName = geo.th * w.rowspan > icSize + fs * 1.4;
+  el.innerHTML = `<div class="ic" style="font-size:${icSize}px">${iconFor(w)}</div>` +
+    (showName ? `<div class="nm">${esc(displayName(w.id))}</div>` : "") +
+    `<div class="sz">${w.colspan}x${w.rowspan}</div><div class="handle"></div>`;
   el.title = [displayName(w.id), w.id, pr.join("; "), gs === false ? "Printer may not have the hardware for this widget (HelixScreen shows it dimmed)." : "", d.screen ? "Screen-scoped widget." : ""].filter(Boolean).join("\n");
   tileStyle(el, w);
   el.addEventListener("pointerdown", (e) => startDrag(e, w, el, e.target.classList.contains("handle")));
@@ -555,7 +629,7 @@ function renderPalette() {
     const d = def(it.id || it.base), gs = gateState(d.gate);
     const row = document.createElement("div"); row.className = "pal";
     const badges = [gs === false ? "no hw?" : "", d.screen ? "screen" : "", d.build ? "build" : ""].filter(Boolean).join(" · ");
-    row.innerHTML = `<span class="n" title="${esc((it.id || it.base) + (d.gate ? "\nNeeds: " + d.gate : ""))}">${esc(it.label)}</span>${badges ? `<span class="b">${badges}</span>` : ""}`;
+    row.innerHTML = `<span class="ic">${iconFor(it.id || it.base)}</span><span class="n" title="${esc((it.id || it.base) + (d.gate ? "\nNeeds: " + d.gate : ""))}">${esc(it.label)}</span>${badges ? `<span class="b">${badges}</span>` : ""}`;
     const b = document.createElement("button"); b.textContent = "Add";
     b.onclick = () => placeWidget(it.multi ? nextInstance(it.base) : it.id);
     row.appendChild(b); el.appendChild(row);
@@ -594,8 +668,8 @@ function renderInspector() {
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
-function buildHome() {
-  const home = structuredClone(S.home || {});
+function buildHome(base = S.home) {
+  const home = structuredClone(base || {});
   for (const k of OWNED_KEYS) delete home[k];
   const pages = S.pages.map((p) => ({ id: p.id, widgets: p.widgets.map((w) => {
     const o = { id: w.id, enabled: w.enabled };
@@ -630,9 +704,9 @@ function exportFile() {
 function renderCopyHelp() {
   const pr = printers[printerIdx], el = $("copyHelp");
   if (!pr) { el.textContent = "Pick a printer."; return; }
-  const plat = PLATFORMS[pr.platform] || PLATFORMS.generic_init, path = pr.path, ssh = pr.ssh || "root@PRINTER";
+  const plat = platformCmds(pr), path = pr.path || "<path to settings.json>", ssh = pr.ssh || "root@PRINTER";
   const q = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
-  el.innerHTML = `
+  el.innerHTML = (canApply(pr) ? `<div class="msg ok">This printer can be updated straight from the page with <b>Apply on printer</b>: Moonraker stops HelixScreen, backs up and replaces settings.json, and starts it again. The manual steps below are a fallback.</div>` : "") + `
     <div class="small">${esc(plat.name)}. Commands are for Git Bash, macOS or Linux, run in the folder holding the file. They use <code>cat</code> over ssh, so they also work on printers without scp.</div>
     <p class="small"><b>1. Get the current file</b> (then <i>Open settings.json…</i>):</p>
     <pre class="cmd">ssh ${esc(ssh)} ${esc(q("cat " + path))} &gt; settings.json</pre>
@@ -724,6 +798,245 @@ function openFile(file) {
 }
 
 // ---------------------------------------------------------------------------
+// Printer detection (everything comes from Moonraker; nothing runs on the printer)
+// ---------------------------------------------------------------------------
+async function mrJson(base, path, ms = 5000) {
+  const r = await fetch(base + path, { cache: "no-store", signal: AbortSignal.timeout(ms) });
+  if (!r.ok) { const e = new Error(r.status + " " + r.statusText); e.status = r.status; throw e; }
+  return (await r.json()).result;
+}
+const soft = (p) => p.catch(() => null);
+
+// The panel size HelixScreen recorded in settings.json (screensaver benchmark "board" strings).
+function boardResolution(doc) {
+  const m = JSON.stringify((doc && doc.display) || {}).match(/\/(\d{3,4})x(\d{3,4})\//);
+  return m ? m[1] + "x" + m[2] : null;
+}
+
+async function detectPrinter(url) {
+  const base = url.replace(/\/$/, "");
+  const host = new URL(base).hostname;
+  const [info, pinfo, sys, roots, files, cfg, layout] = await Promise.all([
+    mrJson(base, "/server/info"),
+    soft(mrJson(base, "/printer/info")),
+    soft(mrJson(base, "/machine/system_info")),
+    soft(mrJson(base, "/server/files/roots")),
+    soft(mrJson(base, "/server/files/list?root=config")),
+    soft(mrJson(base, "/server/config")),
+    soft(mrJson(base, "/server/database/item?namespace=helix-screen&key=home_layout")),
+  ]);
+  const pr = { name: "", url: base, screen: "", platform: "generic_init", ssh: "", path: "", cfgPath: "", service: false, install: "", notes: [] };
+  const configRoot = ((roots || []).find((r) => r.name === "config") || {}).path || "";
+  const home = configRoot.replace(/\/printer_data\/config\/?$/, "");
+  const services = (sys && sys.system_info && sys.system_info.available_services) || [];
+  pr.service = services.includes("helixscreen");
+  const um = cfg && cfg.config && cfg.config["update_manager helixscreen"];
+  if (um && um.path) pr.install = um.path.replace(/^~(?=\/|$)/, home || "~");
+
+  // settings.json: Moonraker-visible (standard installer) first, then the update_manager install folder.
+  let doc = null;
+  if (files && files.some((f) => f.path === "helixscreen/settings.json")) {
+    pr.cfgPath = "helixscreen/settings.json";
+    pr.path = configRoot + "/helixscreen/settings.json";
+    doc = await soft(fetch(base + "/server/files/config/helixscreen/settings.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)));
+  } else if (pr.install && (!um.persistent_files || um.persistent_files.includes("config/settings.json"))) {
+    pr.path = pr.install.replace(/\/$/, "") + "/config/settings.json";
+    pr.notes.push("settings.json is outside Moonraker's folders: copy it with ssh.");
+  } else {
+    pr.notes.push(layout || pr.service ? "HelixScreen seems to be installed, but its settings.json wasn't found through Moonraker. Enter the path by hand." : "HelixScreen not found through Moonraker.");
+  }
+  pr.helix = !!(doc || layout || um || pr.service);
+
+  // Model, name and screen size.
+  const key = doc && activePrinterKey(doc);
+  const pdoc = key ? doc.printers[key] : null;
+  const model = (pdoc && (pdoc.type || pdoc.printer_name)) || "";
+  pr.model = model;
+  pr.name = model || (pinfo && pinfo.hostname) || host;
+  const res = boardResolution(doc);
+  const grid = layout && layout.value && layout.value.grid;
+  const byRes = res && SCREENS.find((s) => s.key === res);
+  const byModel = screenForModel(model) || screenForModel(pinfo && pinfo.hostname);
+  const gridMatches = grid ? SCREENS.filter((s) => `${s.cols}x${s.rows}` === grid) : [];
+  const byGrid = gridMatches.length === 1 ? gridMatches[0] : null;
+  if (!byRes && !byModel && gridMatches.length > 1) pr.notes.push(`Grid ${grid} fits ${gridMatches.map((s) => s.key).join(" or ")}: pick the screen size.`);
+  const scr = byRes || byModel || byGrid;
+  pr.screen = scr ? scr.key : "";
+  pr.screenFrom = byRes ? "panel size recorded by HelixScreen" : byModel ? "printer model" : byGrid ? "published grid " + grid : "";
+  if (res && !byRes) pr.notes.push(`Panel is ${res}, which this page has no measured grid for; pick the nearest size.`);
+
+  // Which stop/start commands and ssh user.
+  if (/flsun t1/i.test(model) || /^\/home\/pi\/helixscreen/.test(pr.install) && /buster/i.test(JSON.stringify(sys && sys.system_info && sys.system_info.distribution || {}))) pr.platform = "flsun_t1";
+  else if (/^\/home\/lava\//.test(configRoot)) pr.platform = "snapmaker_u1";
+  const user = (home.match(/^\/home\/([^/]+)$/) || [])[1];
+  pr.ssh = (pr.platform === "generic_init" && user && user !== "lava" ? user : "root") + "@" + host;
+  pr.klippy = info.klippy_state;
+  // Same printer reached on two interfaces (e.g. Wi-Fi + USB Ethernet) gives the same fingerprint.
+  pr.fp = [(pinfo && pinfo.hostname) || "", configRoot, model].join("|");
+  return pr;
+}
+
+// Subnet scan. A Moonraker that blocks this page's origin still answers a no-cors
+// request, so it shows up as "found, blocked" instead of disappearing.
+async function probe(ip, port) {
+  const url = `http://${ip}:${port}`;
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url + "/server/info", { cache: "no-store", signal: AbortSignal.timeout(1500) });
+    if (r.ok) return { url, ok: true };
+  } catch (e) {
+    if (e.name === "TimeoutError" || performance.now() - t0 > 1400) return null;
+  }
+  try { await fetch(url + "/server/info", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(1500) }); return { url, ok: false }; }
+  catch (e) { return null; }
+}
+function guessSubnet() {
+  const ip4 = /^(\d+)\.(\d+)\.(\d+)\.\d+$/;
+  const m = location.hostname.match(ip4) || (printers.map((p) => { try { return new URL(p.url).hostname.match(ip4); } catch (e) { return null; } }).find(Boolean));
+  return m ? `${m[1]}.${m[2]}.${m[3]}` : "192.168.1";
+}
+let scanFound = [];
+async function runScan() {
+  const net = $("scanNet").value.trim().replace(/\.$/, ""), port = parseInt($("scanPort").value, 10) || 7125;
+  if (!/^\d+\.\d+\.\d+$/.test(net)) { $("scanStatus").textContent = "Subnet must look like 192.168.1"; return; }
+  store("hle.scanNet", net);
+  $("btnScanGo").disabled = true; $("btnScanAddAll").disabled = true; $("scanList").innerHTML = ""; scanFound = [];
+  const ips = Array.from({ length: 254 }, (_, i) => `${net}.${i + 1}`);
+  let done = 0, next = 0;
+  const known = new Set(printers.map((p) => p.url.replace(/\/$/, "")));
+  async function worker() {
+    while (next < ips.length) {
+      const ip = ips[next++];
+      const hit = await probe(ip, port);
+      done++; $("scanStatus").textContent = `${done}/254…`;
+      if (!hit) continue;
+      const item = { url: hit.url, ok: hit.ok, pr: null, err: "" };
+      scanFound.push(item);
+      if (hit.ok) { try { item.pr = await detectPrinter(hit.url); } catch (e) { item.err = e.message; } }
+      renderScan(known);
+    }
+  }
+  await Promise.all(Array.from({ length: 32 }, worker));
+  $("scanStatus").textContent = `Done: ${scanFound.length} Moonraker found.`;
+  $("btnScanGo").disabled = false;
+  renderScan(known);
+}
+function renderScan(known) {
+  const el = $("scanList"); el.innerHTML = "";
+  scanFound.sort((a, b) => a.url.localeCompare(b.url, undefined, { numeric: true }));
+  let addable = 0;
+  const seenFp = new Map();
+  for (const it of scanFound) {
+    const row = document.createElement("div"); row.className = "pal";
+    const isKnown = known.has(it.url);
+    const dupOf = it.pr && it.pr.fp && seenFp.get(it.pr.fp);
+    if (it.pr && it.pr.fp && !dupOf) seenFp.set(it.pr.fp, it.url);
+    if (dupOf) { row.innerHTML = `<span class="n"><b>${esc(it.pr.name)}</b> <span class="small">${esc(it.url)}</span><br><span class="small">Same printer as ${esc(dupOf)} (second network interface).</span></span>`; el.appendChild(row); continue; }
+    let text;
+    if (!it.ok) text = `<b>${esc(it.url)}</b><br><span class="small">Moonraker found, but it blocks this page. Add <code>${esc(location.origin)}</code> to [authorization] cors_domains in moonraker.conf, restart Moonraker, scan again.</span>`;
+    else if (!it.pr) text = `<b>${esc(it.url)}</b><br><span class="small">${it.err ? "Reading failed: " + esc(it.err) : "Reading…"}</span>`;
+    else {
+      const p = it.pr;
+      text = `<b>${esc(p.name)}</b> <span class="small">${esc(it.url)}</span><br><span class="small">` +
+        (p.helix ? `HelixScreen ✓ · screen ${esc(p.screen || "unknown")}${p.screenFrom ? " (" + esc(p.screenFrom) + ")" : ""} · ` +
+          (canApply(p) ? "apply from this page ✓" : "manual copy over ssh") : "No HelixScreen found") +
+        (p.notes.length ? "<br>" + p.notes.map(esc).join("<br>") : "") + "</span>";
+    }
+    row.innerHTML = `<span class="n">${text}</span>`;
+    if (it.pr && it.pr.helix) {
+      const b = document.createElement("button");
+      b.textContent = isKnown ? "Update" : "Add";
+      b.onclick = () => { addPrinter(it.pr); known.add(it.url); renderScan(known); };
+      row.appendChild(b); if (!isKnown) addable++;
+    }
+    el.appendChild(row);
+  }
+  $("btnScanAddAll").disabled = !addable;
+}
+const PRINTER_FIELDS = ["name", "url", "screen", "platform", "ssh", "path", "cfgPath", "service", "install"];
+function addPrinter(p) {
+  const rec = Object.fromEntries(PRINTER_FIELDS.map((k) => [k, p[k]]));
+  const i = printers.findIndex((x) => x.url.replace(/\/$/, "") === rec.url);
+  if (i >= 0) printers[i] = rec; else printers.push(rec);
+  store("hle.printers", printers); fillPrinterSel();
+}
+
+// ---------------------------------------------------------------------------
+// Apply through Moonraker: stop HelixScreen, back up, replace settings.json, start.
+// ---------------------------------------------------------------------------
+async function mrPost(base, path) {
+  const r = await fetch(base + path, { method: "POST", signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`${path}: ${r.status} ${(await r.text()).slice(0, 200)}`);
+}
+async function mrUpload(base, relPath, text) {
+  const i = relPath.lastIndexOf("/");
+  const fd = new FormData();
+  fd.append("root", "config");
+  fd.append("path", i > 0 ? relPath.slice(0, i) : "");
+  fd.append("file", new Blob([text], { type: "application/json" }), relPath.slice(i + 1));
+  const r = await fetch(base + "/server/files/upload", { method: "POST", body: fd, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`upload ${relPath}: ${r.status} ${(await r.text()).slice(0, 200)}`);
+}
+async function fetchSettings(base, relPath) {
+  const r = await fetch(base + "/server/files/config/" + relPath.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" });
+  if (!r.ok) throw new Error(`read ${relPath}: ${r.status}`);
+  return r.text();
+}
+function samePlacement(a, b) {
+  const key = (pages) => JSON.stringify((pages || []).map((p) => (p.widgets || []).filter((w) => w.enabled && w.col >= 0 && w.row >= 0)
+    .map((w) => [w.id, w.col, w.row, w.colspan, w.rowspan]).sort()));
+  return key(a) === key(b);
+}
+async function applyOnPrinter() {
+  const pr = printers[printerIdx];
+  if (!canApply(pr)) return;
+  const bad = validateAll(false);
+  if (!confirm(`Apply this layout to ${pr.name}?\n\nHelixScreen on the printer will stop for a few seconds and start again. The current settings.json is backed up next to it first.` + (bad ? `\n\n${bad} widget(s) have problems; HelixScreen will move or shrink them.` : ""))) return;
+  const base = pr.url.replace(/\/$/, ""), rel = pr.cfgPath, stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const step = (t, k = "") => msg(t, k);
+  $("btnApply").disabled = true;
+  let stopped = false;
+  try {
+    const st = await soft(mrJson(base, "/printer/objects/query?print_stats=state"));
+    const state = st && st.status && st.status.print_stats && st.status.print_stats.state;
+    if ((state === "printing" || state === "paused") && !confirm(`${pr.name} is ${state}. Restarting the screen doesn't stop the print, but you lose the screen for a few seconds. Continue?`)) return;
+    const before = await fetchSettings(base, rel);
+    JSON.parse(before);
+    await mrUpload(base, `${rel}.pre-layout-${stamp}`, before);
+    step(`1/4 Backed up settings.json as ${rel.split("/").pop()}.pre-layout-${stamp}`);
+    await mrPost(base, "/machine/services/stop?service=helixscreen"); stopped = true;
+    await new Promise((r) => setTimeout(r, 2500));
+    step("2/4 HelixScreen stopped");
+    // Re-read after the stop: HelixScreen may have saved other settings since the page loaded.
+    const doc = JSON.parse(await fetchSettings(base, rel));
+    const key = activePrinterKey(doc);
+    if (!key) throw new Error("settings.json on the printer has no printer entry");
+    doc.printers[key].panel_widgets = doc.printers[key].panel_widgets || {};
+    const home = buildHome(doc.printers[key].panel_widgets.home || S.home);
+    doc.printers[key].panel_widgets.home = home;
+    const t0 = Date.now() / 1000;
+    await mrUpload(base, rel, JSON.stringify(doc, null, 2) + "\n");
+    step("3/4 New settings.json written");
+    await mrPost(base, "/machine/services/start?service=helixscreen"); stopped = false;
+    step("4/4 HelixScreen starting… waiting for it to publish the layout");
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const v = await soft(mrJson(base, "/server/database/item?namespace=helix-screen&key=home_layout"));
+      if (v && v.value && v.value.saved_at >= t0 - 5) {
+        if (samePlacement(v.value.pages, home.pages)) step(`Done: HelixScreen is running with the new layout (grid ${v.value.grid}).`, "ok");
+        else step("HelixScreen is running, but it moved some widgets when it loaded the layout. Read from printer to see what it did.", "warn");
+        S.doc = doc; S.home = home; S.printerKey = key; render();
+        return;
+      }
+    }
+    step("HelixScreen was started, but it hasn't published the layout within 60 s. Check the printer's screen.", "warn");
+  } catch (e) {
+    step("Apply failed: " + e.message, "bad");
+    if (stopped) { try { await mrPost(base, "/machine/services/start?service=helixscreen"); step("Started HelixScreen again.", "warn"); } catch (e2) { step("Could not start HelixScreen again: " + e2.message, "bad"); } }
+  } finally { render(); }
+}
+
+// ---------------------------------------------------------------------------
 // Printers dialog, screens, wiring
 // ---------------------------------------------------------------------------
 function fillPrinterSel() {
@@ -733,7 +1046,14 @@ function fillPrinterSel() {
 }
 function fillScreenSel() {
   const s = $("screenSel"); s.innerHTML = "";
-  for (const sc of SCREENS) { const o = document.createElement("option"); o.value = sc.key; o.textContent = `${sc.key} — ${sc.note}`; s.appendChild(o); }
+  for (const sc of SCREENS) {
+    const o = document.createElement("option"); o.value = sc.key;
+    const named = sc.printers.filter((p) => !p.includes("(any)"));
+    const list = (named.length ? named : sc.printers).join(", ");
+    o.textContent = `${sc.key} ${sc.size}${sc.est ? " (estimated grid)" : ""} — ${list.length > 70 ? list.slice(0, 67) + "…" : list}`;
+    o.title = sc.printers.join("\n");
+    s.appendChild(o);
+  }
   s.value = S.screen.key;
 }
 function setScreen(key) {
@@ -758,8 +1078,21 @@ function renderPrinterTable() {
       `<td><select data-k="screen">${SCREENS.map((s) => `<option ${s.key === p.screen ? "selected" : ""}>${s.key}</option>`).join("")}</select></td>` +
       `<td><select data-k="platform">${Object.keys(PLATFORMS).map((k) => `<option ${k === p.platform ? "selected" : ""}>${k}</option>`).join("")}</select></td>` +
       cell("ssh", "root@ip") + cell("path", "/path/settings.json") + cell("cfgPath", "helixscreen/settings.json") +
-      `<td><button data-del>✕</button></td>`;
-    tr.querySelectorAll("[data-k]").forEach((inp) => inp.onchange = () => { p[inp.dataset.k] = inp.value.trim(); store("hle.printers", printers); });
+      `<td style="text-align:center"><input type="checkbox" data-k="service" ${p.service ? "checked" : ""} title="Moonraker can stop/start HelixScreen (it is in moonraker.asvc)"></td>` +
+      `<td style="white-space:nowrap"><button data-det title="Fill in this row from the printer">Detect</button> <button data-del>✕</button></td>`;
+    tr.querySelectorAll("[data-k]").forEach((inp) => inp.onchange = () => {
+      p[inp.dataset.k] = inp.type === "checkbox" ? inp.checked : inp.value.trim(); store("hle.printers", printers);
+    });
+    tr.querySelector("[data-det]").onclick = async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = "…";
+      try {
+        const d = await detectPrinter(p.url);
+        for (const k of PRINTER_FIELDS) if (k !== "url" && d[k] !== "" && d[k] !== undefined) p[k] = d[k];
+        p.service = d.service; p.cfgPath = d.cfgPath;
+        store("hle.printers", printers); renderPrinterTable();
+        if (d.notes.length) alert(d.name + ":\n" + d.notes.join("\n"));
+      } catch (e) { alert("Could not read " + p.url + ": " + e.message + "\nIf the printer is on, check [authorization] cors_domains in its moonraker.conf."); ev.target.disabled = false; ev.target.textContent = "Detect"; }
+    };
     tr.querySelector("[data-del]").onclick = () => { printers.splice(i, 1); store("hle.printers", printers); renderPrinterTable(); };
     tb.appendChild(tr);
   });
@@ -771,6 +1104,16 @@ $("btnConnect").onclick = readFromPrinter;
 $("btnOpen").onclick = () => $("fileIn").click();
 $("fileIn").onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
 $("btnExport").onclick = exportFile;
+$("btnApply").onclick = applyOnPrinter;
+$("btnScan").onclick = () => { $("scanNet").value = load("hle.scanNet", "") || guessSubnet(); $("dlgScan").showModal(); };
+$("btnScanGo").onclick = runScan;
+$("btnScanAddAll").onclick = () => {
+  const known = new Set(printers.map((p) => p.url.replace(/\/$/, ""))), fps = new Set();
+  for (const it of scanFound) {
+    if (!(it.pr && it.pr.helix) || fps.has(it.pr.fp)) continue;
+    fps.add(it.pr.fp); if (!known.has(it.url)) addPrinter(it.pr);
+  } renderScan(new Set(printers.map((p) => p.url.replace(/\/$/, "")))); };
+$("btnScanClose").onclick = () => { $("dlgScan").close(); fillPrinterSel(); selectPrinter(Math.min(printerIdx, printers.length - 1)); };
 $("btnUndo").onclick = undo;
 $("palFilter").oninput = renderPalette;
 $("btnPrinters").onclick = () => { renderPrinterTable(); $("dlgPrinters").showModal(); };
