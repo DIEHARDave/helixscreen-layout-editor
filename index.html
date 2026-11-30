@@ -992,7 +992,7 @@ async function applyOnPrinter() {
   if (!canApply(pr)) return;
   const bad = validateAll(false);
   if (!confirm(`Apply this layout to ${pr.name}?\n\nHelixScreen on the printer will stop for a few seconds and start again. The current settings.json is backed up next to it first.` + (bad ? `\n\n${bad} widget(s) have problems; HelixScreen will move or shrink them.` : ""))) return;
-  const base = pr.url.replace(/\/$/, ""), rel = pr.cfgPath, stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const base = pr.url.replace(/\/$/, ""), rel = pr.cfgPath, stamp = (() => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; })();
   const step = (t, k = "") => msg(t, k);
   $("btnApply").disabled = true;
   let stopped = false;
