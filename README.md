@@ -2,22 +2,27 @@
 
 A single static web page for arranging [HelixScreen](https://github.com/prestonbrown/helixscreen)'s home-screen widgets on your computer, then copying the result to the printer.
 
-Nothing is installed on the printer. The page reads from Moonraker over HTTP, and you copy the edited `settings.json` to the printer yourself over SSH. The page shows the commands.
+Nothing is installed on the printer. The page talks to Moonraker over HTTP:
+
+- On a standard HelixScreen install, **Apply on printer** does everything through Moonraker. It backs up `settings.json`, stops HelixScreen, writes the new layout and starts HelixScreen again.
+- On other installs, you copy the edited `settings.json` over SSH. The page shows the commands.
 
 Tested with HelixScreen 1.2.0-alpha.1 on a FLSUN T1 Pro (480x272): read, edit, export, copy and restart.
 
 ## Use
 
 1. Put `index.html` on any static web server on your network, or open it from disk. Optionally add a `printers.json` next to it (see below).
-2. **Read from printer** loads the layout the printer's HelixScreen publishes to Moonraker (`helix-screen` / `home_layout` in the database). HelixScreen publishes it once the layout has been edited on the printer. If Moonraker can see `settings.json` (set "Config path" under Printers…), the whole file is loaded instead.
-3. **Open settings.json…** loads the printer's real config file. Exporting needs it, because the page writes the whole file back with only the home layout changed. If you already started editing a layout read from Moonraker, you can keep those edits and just attach the file.
-4. Edit: drag tiles, drag the corner to resize, add widgets from the list, add pages, set the main page. Tiles turn red when HelixScreen would move or shrink them.
-5. **Export settings.json** downloads the file. The right-hand panel shows the ssh commands for the selected printer, in this order:
+2. **Find printers…** scans the subnet for Moonraker and reads each printer's HelixScreen setup. That covers the model, screen size, where `settings.json` lives, and whether Moonraker can stop and start HelixScreen. Add the ones you want. **Detect** in Printers… refreshes a single printer.
+3. **Read from printer** loads the layout the printer's HelixScreen publishes to Moonraker (`helix-screen` / `home_layout` in the database). HelixScreen publishes it once the layout has been edited on the printer. If Moonraker can see `settings.json` (set "Config path" under Printers…), the whole file is loaded instead.
+4. **Open settings.json…** loads the printer's real config file, for printers where Moonraker can't see it. Exporting needs it, because the page writes the whole file back with only the home layout changed. If you already started editing a layout read from Moonraker, you can keep those edits and just attach the file.
+5. Edit: drag tiles, drag the corner to resize, add widgets from the list, add pages, set the main page. Tiles show HelixScreen's own icons and turn red when HelixScreen would move or shrink them.
+6. **Apply on printer** is available when Moonraker can see `settings.json` and HelixScreen is in its service list. It re-reads the file after stopping HelixScreen, so other settings changed in the meantime are kept, and it confirms the result from the layout HelixScreen publishes after starting.
+7. Otherwise, **Export settings.json** downloads the file. The right-hand panel shows the ssh commands for the selected printer, in this order:
    1. Stop HelixScreen and back up the old file.
    2. Copy the new file.
    3. Start HelixScreen.
 
-**HelixScreen must be stopped before the new file is copied in.** It reads `settings.json` only at startup and writes the whole file back whenever it saves anything. A file copied in while it runs gets overwritten.
+**HelixScreen must be stopped before a new file is copied in** (Apply on printer does this for you). It reads `settings.json` only at startup and writes the whole file back whenever it saves anything. A file copied in while it runs gets overwritten.
 
 The commands use `cat` over ssh rather than scp, so they also work on printers without an sftp server. They are written for a POSIX shell (Git Bash, macOS, Linux).
 
