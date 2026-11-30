@@ -1,0 +1,4 @@
+# Your own printer list (IP addresses); see printers.example.json
+printers.json
+# Exported layouts / fetched configs
+settings*.json

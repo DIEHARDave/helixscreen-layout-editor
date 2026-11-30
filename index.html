@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HelixScreen Layout Editor</title>
+<style>
+:root {
+  --bg: #14161a; --panel: #1d2026; --panel2: #252932; --line: #343a46;
+  --text: #e6e8ec; --dim: #9aa1ad; --accent: #4ea1ff; --warn: #f0b429;
+  --bad: #ef5350; --ok: #4caf50; --tile: #2c3a52; --tile-line: #4f6a94;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0 8px 0 0; }
+button, select, input, textarea { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
+button { padding: 5px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: #1f4f86; border-color: #2d6bb3; }
+select, input { padding: 4px 6px; }
+input[type=number] { width: 60px; }
+main { display: grid; grid-template-columns: 250px 1fr 300px; min-height: calc(100vh - 54px); }
+aside { background: var(--panel); padding: 12px; overflow-y: auto; max-height: calc(100vh - 54px); }
+aside.left { border-right: 1px solid var(--line); }
+aside.right { border-left: 1px solid var(--line); }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin: 14px 0 6px; }
+h2:first-child { margin-top: 0; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.small { font-size: 12px; color: var(--dim); }
+.msg { font-size: 12px; padding: 6px 8px; border-radius: 6px; margin: 6px 0; background: var(--panel2); white-space: pre-wrap; }
+.msg.bad { border-left: 3px solid var(--bad); }
+.msg.warn { border-left: 3px solid var(--warn); }
+.msg.ok { border-left: 3px solid var(--ok); }
+#center { padding: 16px; overflow: auto; }
+#pages { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+#pages button.active { background: #1f4f86; border-color: #2d6bb3; }
+#panel { position: relative; background: #000; border: 2px solid #444; border-radius: 8px; margin: 0 auto 10px; }
+#navbar { position: absolute; left: 0; top: 0; bottom: 0; background: #0d0f12; border-right: 1px solid #222; }
+#grid { position: absolute; background-color: #0b0c0e; }
+.track-line { position: absolute; background: #1b1e24; }
+.track-line.cell { background: #2a2f39; }
+.tile { position: absolute; background: var(--tile); border: 1px solid var(--tile-line); border-radius: 6px; overflow: hidden; cursor: grab; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2px; }
+.tile .nm { font-weight: 600; }
+.tile .sz { color: var(--dim); }
+.tile.sel { outline: 2px solid var(--accent); z-index: 5; }
+.tile.gated { background: #3a3424; border-color: #7a6a3a; }
+.tile.screen { border-style: dashed; }
+.tile.invalid { background: #4a2020; border-color: var(--bad); }
+.tile .handle { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); }
+.pal { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; border-radius: 6px; margin: 2px 0; background: var(--panel2); }
+.pal .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal .b { font-size: 11px; color: var(--warn); margin-left: 4px; }
+.pal button { padding: 1px 8px; font-size: 12px; }
+textarea { width: 100%; padding: 6px; font-family: ui-monospace, monospace; font-size: 12px; }
+pre.cmd { background: #0b0c0e; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; margin: 4px 0; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; max-width: 760px; width: 92vw; }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+table.plist { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.plist td, table.plist th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; }
+table.plist input, table.plist select { width: 100%; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } aside { max-height: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>HelixScreen Layout Editor</h1>
+  <select id="printerSel" title="Printer"></select>
+  <button id="btnPrinters">Printers…</button>
+  <button id="btnConnect" class="primary">Read from printer</button>
+  <label class="row" style="margin:0"><button id="btnOpen">Open settings.json…</button><input type="file" id="fileIn" accept=".json,application/json" hidden></label>
+  <select id="screenSel" title="Screen"></select>
+  <button id="btnUndo" disabled title="Ctrl+Z">Undo</button>
+  <button id="btnExport" class="primary" disabled>Export settings.json</button>
+</header>
+<main>
+  <aside class="left">
+    <h2>Source</h2>
+    <div id="srcInfo" class="small">Nothing loaded. Read the layout from the printer, or open the printer's settings.json.</div>
+    <div id="msgs"></div>
+    <h2>Add widgets <span class="small">(to this page)</span></h2>
+    <input id="palFilter" placeholder="Filter…" style="width:100%;margin-bottom:6px">
+    <div id="palette"></div>
+  </aside>
+  <section id="center">
+    <div id="pages"></div>
+    <div id="panel"><div id="navbar"></div><div id="grid"></div></div>
+    <div class="small" id="gridInfo" style="text-align:center"></div>
+  </section>
+  <aside class="right">
+    <h2>Selected widget</h2>
+    <div id="inspector" class="small">Click a widget.</div>
+    <h2>Copy to the printer</h2>
+    <div id="copyHelp" class="small"></div>
+  </aside>
+</main>
+
+<dialog id="dlgPrinters">
+  <h3 style="margin-top:0">Printers</h3>
+  <p class="small">Stored in this browser only. "Config path" is settings.json relative to Moonraker's <code>config</code> root, when Moonraker can see it (leave empty if not).</p>
+  <table class="plist"><thead><tr><th>Name</th><th>Moonraker URL</th><th>Screen</th><th>Platform</th><th>SSH user@host</th><th>settings.json path</th><th>Config path</th><th></th></tr></thead><tbody id="plistBody"></tbody></table>
+  <div class="row" style="justify-content:space-between;margin-top:10px">
+    <button id="btnAddPrinter">Add printer</button>
+    <span><button id="btnResetPrinters">Reset to defaults</button> <button id="btnClosePrinters" class="primary">Done</button></span>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// HelixScreen layout rules (from prestonbrown/helixscreen, see README.md).
+// All coordinates and spans are in TRACKS (half a cell).
+// ---------------------------------------------------------------------------
+
+// [id, name, enabledByDefault, defC, defR, minC, minR, maxC, maxR, stepC, stepR, gate, flags]
+// flags: s = screen-scoped (not shared between screens), m = multi-instance (id:N), b = build-dependent
+const CATALOG_ROWS = [
+  ["printer_image","Printer Image",1,4,4,2,2,8,6,1,1,"",""],
+  ["print_status","Print Status",1,4,4,4,2,64,6,1,1,"",""],
+  ["shutdown","Shutdown/Reboot",0,2,2,1,1,64,64,1,1,"platform_host_power_supported","s"],
+  ["lock","Lock Screen",0,2,2,1,1,64,64,1,1,"","s"],
+  ["power_device","Power",0,2,2,1,1,64,64,1,1,"power_device_count","m"],
+  ["network","Network",0,2,2,1,1,64,64,1,1,"","s"],
+  ["firmware_restart","Firmware Restart",0,2,2,1,1,64,64,1,1,"",""],
+  ["tool_switcher","Tool Switcher",0,2,2,1,1,8,4,1,1,"",""],
+  ["led","LED Light",1,2,2,1,1,64,64,1,1,"led_controllable","m"],
+  ["led_controls","LED Controls",0,2,2,1,1,64,64,1,1,"led_has_devices",""],
+  ["fan_stack","Fan Speeds",1,2,2,2,2,6,4,1,1,"","m"],
+  ["fan","Fan",0,2,2,1,1,64,64,1,1,"","m"],
+  ["temperature","Nozzle Temperature",1,2,2,1,1,64,64,1,1,"","m"],
+  ["nozzle_temps","Nozzle Temperatures",0,2,4,2,2,4,6,1,1,"",""],
+  ["bed_temperature","Bed Temperature",1,2,2,1,1,64,64,1,1,"","m"],
+  ["chamber_temperature","Chamber Temperature",0,2,2,1,1,64,64,1,1,"printer_has_chamber","m"],
+  ["temp_stack","Temperatures",0,2,2,2,2,6,4,1,1,"",""],
+  ["thermistor","Temperature Sensors",0,2,2,1,1,64,64,1,1,"temp_sensor_count","m"],
+  ["temp_graph","Temperature Graph",0,4,4,2,2,64,8,1,1,"","m"],
+  ["preheat","Preheat",0,6,2,4,2,8,2,1,2,"",""],
+  ["ams","Multi-Filament System Status",0,2,2,2,2,8,4,1,1,"ams_slot_count",""],
+  ["bypass","Bypass",0,2,2,1,1,64,64,1,1,"ams_supports_bypass",""],
+  ["active_spool","Active Spool",0,2,2,1,1,8,4,1,1,"",""],
+  ["filament","Filament Sensor",1,2,2,1,1,64,64,1,1,"filament_sensor_count",""],
+  ["filament_ops","Filament Operations",0,2,2,1,1,64,64,1,1,"","m"],
+  ["humidity","Humidity",0,2,2,1,1,64,64,1,1,"humidity_sensor_count",""],
+  ["width_sensor","Width Sensor",0,2,2,1,1,64,64,1,1,"width_sensor_count",""],
+  ["favorite_macro","Macro Button",0,2,2,1,1,64,64,1,1,"","m"],
+  ["macros","Macros",0,2,2,1,1,64,64,1,1,"",""],
+  ["motion","Motion",0,2,2,1,1,64,64,1,1,"","m"],
+  ["clock","Digital Clock",0,4,2,2,2,6,6,1,1,"","s"],
+  ["host_health","Host Health",0,4,2,1,1,8,8,1,1,"perf_available",""],
+  ["control_buttons","Print Controls",0,4,2,2,2,8,4,2,2,"",""],
+  ["job_queue","Job Queue",0,4,4,2,1,8,6,1,1,"printer_has_job_queue",""],
+  ["speed_flow","Speed / Flow",0,4,2,1,1,8,4,1,1,"",""],
+  ["exclude_map","Exclude Objects",0,4,4,1,1,8,6,1,1,"printer_has_exclude_object",""],
+  ["dryer","Filament Dryer",0,2,2,1,1,6,8,1,1,"home_dryer_available",""],
+  ["z_offset","Z-Offset",0,4,2,1,1,8,4,1,1,"",""],
+  ["bed_mesh_tile","Bed Mesh",0,4,4,1,1,12,8,1,1,"printer_has_bed_mesh",""],
+  ["toolhead","Toolhead",0,4,4,1,1,8,8,1,1,"","b"],
+  ["tips","Tips",1,8,4,4,2,64,4,1,1,"","s"],
+  ["clog_detection","Clog Detection",0,4,2,4,2,8,4,1,1,"clog_meter_mode",""],
+  ["filament_buffer","Filament Buffer",0,2,2,2,2,4,2,2,2,"buffer_present",""],
+  ["display_message","Printer Message",0,4,2,2,1,64,6,1,1,"",""],
+  ["print_stats","Print Stats",0,4,4,2,1,6,4,1,1,"",""],
+  ["maintenance","Maintenance",0,2,2,1,1,8,4,1,1,"",""],
+  ["gcode_console","GCode Console",0,4,4,1,2,64,64,1,1,"","b"],
+  ["camera","Camera",0,4,4,2,2,8,6,1,1,"","b"],
+  ["notifications","Notifications",1,2,2,1,1,64,64,1,1,"","s"],
+];
+const CATALOG = {};
+for (const r of CATALOG_ROWS) {
+  CATALOG[r[0]] = { id: r[0], name: r[1], en: !!r[2], dc: r[3], dr: r[4], minc: r[5], minr: r[6],
+    maxc: r[7], maxr: r[8], stepc: r[9], stepr: r[10], gate: r[11],
+    screen: r[12].includes("s"), multi: r[12].includes("m"), build: r[12].includes("b") };
+}
+// Unknown ids (plugin widgets): 2x2 default, whole-cell steps.
+function def(id) {
+  const base = id.split(":")[0];
+  return CATALOG[base] || { id: base, name: base + " (unknown/plugin)", en: false, dc: 2, dr: 2,
+    minc: 2, minr: 2, maxc: 64, maxr: 64, stepc: 2, stepr: 2, gate: "", screen: false, multi: false, build: false, unknown: true };
+}
+function displayName(id) {
+  const d = def(id); const n = id.includes(":") ? " #" + id.split(":")[1] : "";
+  return d.name + n;
+}
+
+// Measured home-grid content boxes (tests/test_helpers/measured_grids.h).
+const SCREENS = [
+  { key: "480x272", w: 480, h: 272, cw: 430, ch: 264, gap: 2, cols: 12, rows: 8, note: "Micro (FLSUN T1, AD5M, CC1)" },
+  { key: "480x320", w: 480, h: 320, cw: 418, ch: 312, gap: 2, cols: 10, rows: 8, note: "Tiny (Snapmaker U1)" },
+  { key: "800x480", w: 800, h: 480, cw: 710, ch: 466, gap: 5, cols: 12, rows: 8, note: "Medium" },
+  { key: "1024x600", w: 1024, h: 600, cw: 904, ch: 584, gap: 10, cols: 16, rows: 10, note: "Large" },
+  { key: "1280x720", w: 1280, h: 720, cw: 1128, ch: 700, gap: 10, cols: 16, rows: 10, note: "XLarge" },
+  { key: "1920x1080", w: 1920, h: 1080, cw: 1720, ch: 1056, gap: 12, cols: 24, rows: 14, note: "XXLarge" },
+  { key: "320x240", w: 320, h: 240, cw: 270, ch: 232, gap: 2, cols: 8, rows: 6, note: "Micro" },
+  { key: "480x800", w: 480, h: 800, cw: 466, ch: 664, gap: 5, cols: 8, rows: 12, note: "Portrait" },
+  { key: "272x480", w: 272, h: 480, cw: 264, ch: 394, gap: 2, cols: 8, rows: 12, note: "Portrait" },
+];
+
+// Keys HelixScreen's write_to() owns and erases before writing a home node.
+const OWNED_KEYS = ["anchors", "default", "layout_units", "legacy_rows", "grid", "parked_grids"];
+
+// ---------------------------------------------------------------------------
+// Printers (per browser)
+// ---------------------------------------------------------------------------
+// Built-in templates. A printers.json next to index.html (same shape, not in git)
+// replaces them, so a deployment can ship its own printer list.
+let DEFAULT_PRINTERS = [
+  { name: "FLSUN T1 Pro", url: "http://flsun-t1.local:7125", screen: "480x272", platform: "flsun_t1",
+    ssh: "root@flsun-t1.local", path: "/home/pi/helixscreen/config/settings.json", cfgPath: "" },
+  { name: "Snapmaker U1", url: "http://snapmaker-u1.local:7125", screen: "480x320", platform: "snapmaker_u1",
+    ssh: "root@snapmaker-u1.local", path: "/home/lava/printer_data/config/helixscreen/settings.json", cfgPath: "helixscreen/settings.json" },
+];
+const PLATFORMS = {
+  flsun_t1: {
+    name: "FLSUN T1 (HelixScreen started by startboot.sh)",
+    stop: "systemctl stop flsun-screen 2>/dev/null; pkill -f '/home/pi/helixscreen/bi[n]/'; sleep 3",
+    start: "systemctl reset-failed flsun-screen 2>/dev/null; systemd-run --unit=flsun-screen -p RemainAfterExit=yes /bin/sh -c '. /etc/profile; exec \"$0\"' /home/pi/qt/out_linux/startboot.sh",
+  },
+  snapmaker_u1: {
+    name: "Snapmaker U1 (helixscreen.init)",
+    stop: "/userdata/helixscreen/config/helixscreen.init stop; sleep 2",
+    start: "/userdata/helixscreen/config/helixscreen.init start",
+  },
+  generic_init: {
+    name: "Other (edit the commands)",
+    stop: "<command that stops HelixScreen>",
+    start: "<command that starts HelixScreen>",
+  },
+};
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+let printers = load("hle.printers", null) || structuredClone(DEFAULT_PRINTERS);
+let printerIdx = Math.min(load("hle.printerIdx", 0), printers.length - 1);
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const S = {
+  doc: null,          // full settings.json (when opened)
+  docName: "",
+  printerKey: null,   // key under doc.printers
+  home: null,         // original home node (kept to preserve unknown keys)
+  pages: [],          // [{id, widgets:[{id,enabled,col,row,colspan,rowspan,config?}]}]
+  mainPage: 0,
+  nextPageId: 1,
+  screen: SCREENS[0],
+  page: 0,
+  sel: null,
+  objects: null,      // Set of Klipper object names (when read from printer)
+  source: "",
+  history: [],
+};
+
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function msg(text, kind = "") { const d = document.createElement("div"); d.className = "msg " + kind; d.textContent = text; $("msgs").prepend(d); while ($("msgs").children.length > 6) $("msgs").lastChild.remove(); }
+function clearMsgs() { $("msgs").innerHTML = ""; }
+
+function snapshot() { return JSON.stringify({ pages: S.pages, mainPage: S.mainPage, nextPageId: S.nextPageId, page: S.page }); }
+function pushHistory() { S.history.push(snapshot()); if (S.history.length > 100) S.history.shift(); $("btnUndo").disabled = false; }
+function undo() {
+  const s = S.history.pop(); if (!s) return;
+  const o = JSON.parse(s); S.pages = o.pages; S.mainPage = o.mainPage; S.nextPageId = o.nextPageId; S.page = Math.min(o.page, S.pages.length - 1);
+  S.sel = null; $("btnUndo").disabled = !S.history.length; render();
+}
+
+// ---------------------------------------------------------------------------
+// Layout parsing / normalising
+// ---------------------------------------------------------------------------
+function parseGrid(sig) { const m = /^(\d+)x(\d+)$/.exec(sig || ""); return m ? { cols: +m[1], rows: +m[2] } : null; }
+
+function normWidget(w) {
+  if (!w || typeof w.id !== "string" || typeof w.enabled !== "boolean") return null;
+  const d = def(w.id);
+  const o = { id: w.id, enabled: w.enabled,
+    col: Number.isInteger(w.col) ? w.col : -1, row: Number.isInteger(w.row) ? w.row : -1,
+    colspan: Number.isInteger(w.colspan) && w.colspan > 0 ? w.colspan : d.dc,
+    rowspan: Number.isInteger(w.rowspan) && w.rowspan > 0 ? w.rowspan : d.dr };
+  if (w.config && typeof w.config === "object" && Object.keys(w.config).length) o.config = w.config;
+  return o;
+}
+
+function loadHome(home, fromLabel) {
+  S.home = home ? structuredClone(home) : {};
+  const pages = Array.isArray(home && home.pages) ? home.pages : [];
+  S.pages = [];
+  for (const p of pages) {
+    if (!p || typeof p !== "object") continue;
+    const seen = new Set(); const widgets = [];
+    for (const w of (Array.isArray(p.widgets) ? p.widgets : [])) {
+      const n = normWidget(w); if (!n || seen.has(n.id)) continue; seen.add(n.id); widgets.push(n);
+    }
+    S.pages.push({ id: typeof p.id === "string" ? p.id : "page_" + S.pages.length, widgets });
+  }
+  if (!S.pages.length) S.pages.push({ id: "main", widgets: [] });
+  S.mainPage = Number.isInteger(home && home.main_page_index) && home.main_page_index < S.pages.length ? home.main_page_index : 0;
+  S.nextPageId = Number.isInteger(home && home.next_page_id) && home.next_page_id > 0 ? home.next_page_id : S.pages.length;
+  S.page = 0; S.sel = null; S.history = []; $("btnUndo").disabled = true;
+
+  const grid = parseGrid(home && home.grid);
+  if (home && home.layout_units === "cells_v21") msg("This layout uses pre-v22 cell coordinates (cells_v21). Open it once on the printer's current HelixScreen so it converts, then load it again.", "bad");
+  if (home && home.default && !home.grid) msg("This is HelixScreen's unedited default layout; positions may not be resolved yet.", "warn");
+  if (grid && (grid.cols !== S.screen.cols || grid.rows !== S.screen.rows)) {
+    const match = SCREENS.find((s) => s.cols === grid.cols && s.rows === grid.rows);
+    if (fromLabel && match && match !== S.screen && !printerScreenFixed()) { S.screen = match; $("screenSel").value = match.key; }
+    if (grid.cols !== S.screen.cols || grid.rows !== S.screen.rows) {
+      portAll(grid, S.screen);
+      msg(`Layout was saved for a ${home.grid} grid; converted to ${S.screen.cols}x${S.screen.rows} for ${S.screen.key}. Check positions.`, "warn");
+    }
+  } else if (!grid && pages.length) {
+    msg("Layout has no grid stamp; assuming it matches the selected screen.", "warn");
+  }
+  validateAll(true);
+  render();
+}
+function printerScreenFixed() { return !!(printers[printerIdx] && printers[printerIdx].screen); }
+
+// Simple port between grids: scale boundaries to whole cells, re-place, unplace collisions.
+function portAll(from, to) {
+  const sc = (v, a, b) => Math.max(0, Math.min(b, Math.round((v * b) / a / 2) * 2));
+  const bumped = [];
+  for (const p of S.pages) {
+    const placed = [];
+    for (const w of p.widgets) {
+      if (!(w.enabled && w.col >= 0 && w.row >= 0)) continue;
+      const d = def(w.id);
+      let c0 = sc(w.col, from.cols, to.cols), c1 = sc(w.col + w.colspan, from.cols, to.cols);
+      let r0 = sc(w.row, from.rows, to.rows), r1 = sc(w.row + w.rowspan, from.rows, to.rows);
+      if (c1 <= c0) c1 = c0 + Math.max(d.minc, d.stepc);
+      if (r1 <= r0) r1 = r0 + Math.max(d.minr, d.stepr);
+      w.colspan = clampSpan(c1 - c0, d.minc, d.maxc, d.stepc, to.cols);
+      w.rowspan = clampSpan(r1 - r0, d.minr, d.maxr, d.stepr, to.rows);
+      w.col = Math.max(0, Math.min(c0, to.cols - w.colspan));
+      w.row = Math.max(0, Math.min(r0, to.rows - w.rowspan));
+      if (placed.some((o) => overlaps(o, w))) { w.col = -1; w.row = -1; bumped.push(displayName(w.id)); } else placed.push(w);
+    }
+  }
+  if (bumped.length) msg(`No room after converting: ${bumped.join(", ")}. Add them again from the list, or HelixScreen will auto-place them.`, "warn");
+}
+function clampSpan(v, min, max, step, gridN) {
+  v = Math.ceil(v / step) * step;
+  return Math.max(Math.max(min, step), Math.min(v, max, gridN - (gridN % step)));
+}
+function overlaps(a, b) {
+  return a.col < b.col + b.colspan && b.col < a.col + a.colspan && a.row < b.row + b.rowspan && b.row < a.row + a.rowspan;
+}
+function isPlaced(w) { return w.enabled && w.col >= 0 && w.row >= 0; }
+
+// Returns list of problems for a widget at its current position on page p.
+function problems(w, p) {
+  const d = def(w.id), g = S.screen, out = [];
+  if (!isPlaced(w)) return out;
+  if (w.col % d.stepc || w.row % d.stepr) out.push("position not on its snap step");
+  if (w.colspan % d.stepc || w.rowspan % d.stepr) out.push("size not on its snap step");
+  if (w.colspan < d.minc || w.rowspan < d.minr) out.push(`smaller than minimum ${d.minc}x${d.minr}`);
+  if (w.colspan > d.maxc || w.rowspan > d.maxr) out.push(`larger than maximum ${d.maxc}x${d.maxr}`);
+  if (w.col + w.colspan > g.cols || w.row + w.rowspan > g.rows) out.push("outside the grid");
+  for (const o of p.widgets) if (o !== w && isPlaced(o) && overlaps(o, w)) out.push("overlaps " + displayName(o.id));
+  return out;
+}
+function validateAll(report) {
+  let n = 0;
+  S.pages.forEach((p, i) => p.widgets.forEach((w) => { const pr = problems(w, p); if (pr.length) { n++; if (report) msg(`Page ${i + 1}: ${displayName(w.id)}: ${pr.join(", ")}. HelixScreen would move or shrink it.`, "warn"); } }));
+  return n;
+}
+
+// Hardware gates we can answer from Klipper's object list. true / false / null (unknown).
+function gateState(gate) {
+  if (!gate || !S.objects) return null;
+  const o = [...S.objects];
+  const has = (re) => o.some((n) => re.test(n));
+  switch (gate) {
+    case "printer_has_bed_mesh": return has(/^bed_mesh$/);
+    case "printer_has_exclude_object": return has(/^exclude_object$/);
+    case "filament_sensor_count": return has(/^(filament_switch_sensor|filament_motion_sensor) /) || (has(/^filament_detect$/) ? true : false);
+    case "temp_sensor_count": return has(/^temperature_sensor /);
+    case "printer_has_chamber": return has(/chamber/i);
+    case "led_controllable": case "led_has_devices": return has(/^(led|neopixel|dotstar|pca9533|pca9632) /) ? true : null;
+    case "ams_slot_count": case "ams_supports_bypass": return has(/^(AFC|mmu|AFC_stepper .*|filament_detect)$/) ? true : null;
+    default: return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+function curPage() { return S.pages[S.page]; }
+let geo = null;
+
+function render() {
+  renderPages(); renderGrid(); renderPalette(); renderInspector(); renderCopyHelp();
+  $("btnExport").disabled = !S.doc;
+  $("btnExport").title = S.doc ? "" : "Open the printer's settings.json first (exporting needs the whole file).";
+}
+
+function renderPages() {
+  const el = $("pages"); el.innerHTML = "";
+  S.pages.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.textContent = (i === S.mainPage ? "★ " : "") + "Page " + (i + 1);
+    b.title = p.id + (i === S.mainPage ? " (main page)" : "");
+    if (i === S.page) b.className = "active";
+    b.onclick = () => { S.page = i; S.sel = null; render(); };
+    el.appendChild(b);
+  });
+  const add = document.createElement("button"); add.textContent = "+ Page"; add.disabled = S.pages.length >= 8;
+  add.onclick = () => { pushHistory(); S.pages.push({ id: "page_" + S.nextPageId++, widgets: [] }); S.page = S.pages.length - 1; S.sel = null; render(); };
+  el.appendChild(add);
+  const main = document.createElement("button"); main.textContent = "Set as main"; main.disabled = S.page === S.mainPage;
+  main.onclick = () => { pushHistory(); S.mainPage = S.page; render(); };
+  el.appendChild(main);
+  const del = document.createElement("button"); del.textContent = "Delete page"; del.disabled = S.page === 0 || S.pages.length < 2;
+  del.title = "Page 1 holds HelixScreen's built-in widget list and cannot be deleted.";
+  del.onclick = () => {
+    if (!confirm("Delete page " + (S.page + 1) + "?")) return;
+    pushHistory(); S.pages.splice(S.page, 1);
+    if (S.mainPage === S.page) S.mainPage = 0; else if (S.mainPage > S.page) S.mainPage--;
+    S.page = Math.max(0, S.page - 1); S.sel = null; render();
+  };
+  el.appendChild(del);
+}
+
+function renderGrid() {
+  const g = S.screen;
+  const zoom = Math.max(1, Math.min(3, Math.floor((($("center").clientWidth || 800) - 40) / g.w * 4) / 4));
+  const panel = $("panel"), grid = $("grid");
+  panel.style.width = g.w * zoom + 4 + "px"; panel.style.height = g.h * zoom + 4 + "px";
+  const navW = (g.w - g.cw) * 0.75; // navbar + padding (approximation)
+  $("navbar").style.width = navW * zoom + "px";
+  const gx = (g.w - g.cw - navW / 3) * zoom, gy = ((g.h - g.ch) / 2) * zoom;
+  grid.style.left = gx + "px"; grid.style.top = gy + "px";
+  grid.style.width = g.cw * zoom + "px"; grid.style.height = g.ch * zoom + "px";
+  const tw = (g.cw * zoom) / g.cols, th = (g.ch * zoom) / g.rows;
+  geo = { tw, th, zoom, gap: g.gap * zoom };
+  grid.innerHTML = "";
+  for (let c = 1; c < g.cols; c++) { const l = document.createElement("div"); l.className = "track-line" + (c % 2 ? "" : " cell"); Object.assign(l.style, { left: c * tw + "px", top: 0, width: "1px", height: "100%" }); grid.appendChild(l); }
+  for (let r = 1; r < g.rows; r++) { const l = document.createElement("div"); l.className = "track-line" + (r % 2 ? "" : " cell"); Object.assign(l.style, { top: r * th + "px", left: 0, height: "1px", width: "100%" }); grid.appendChild(l); }
+  const p = curPage();
+  for (const w of p.widgets) if (isPlaced(w)) grid.appendChild(makeTile(w, p));
+  const placed = p.widgets.filter(isPlaced).length;
+  $("gridInfo").textContent = `${g.key} — grid ${g.cols}x${g.rows} tracks (${g.cols / 2}x${g.rows / 2} cells) — ${placed} widgets on this page. Fine lines are half-cells.`;
+}
+
+function tileStyle(el, w) {
+  const { tw, th, gap } = geo;
+  Object.assign(el.style, { left: w.col * tw + gap / 2 + "px", top: w.row * th + gap / 2 + "px",
+    width: w.colspan * tw - gap + "px", height: w.rowspan * th - gap + "px" });
+}
+
+function makeTile(w, p) {
+  const d = def(w.id), el = document.createElement("div");
+  const pr = problems(w, p), gs = gateState(d.gate);
+  el.className = "tile" + (S.sel === w.id ? " sel" : "") + (gs === false ? " gated" : "") + (d.screen ? " screen" : "") + (pr.length ? " invalid" : "");
+  const fs = Math.max(9, Math.min(13, geo.th * 0.5));
+  el.style.fontSize = fs + "px";
+  el.innerHTML = `<div class="nm">${esc(displayName(w.id))}</div><div class="sz">${w.colspan}x${w.rowspan}</div><div class="handle"></div>`;
+  el.title = [displayName(w.id), w.id, pr.join("; "), gs === false ? "Printer may not have the hardware for this widget (HelixScreen shows it dimmed)." : "", d.screen ? "Screen-scoped widget." : ""].filter(Boolean).join("\n");
+  tileStyle(el, w);
+  el.addEventListener("pointerdown", (e) => startDrag(e, w, el, e.target.classList.contains("handle")));
+  return el;
+}
+
+// Drag / resize -------------------------------------------------------------
+let drag = null;
+function startDrag(e, w, el, resize) {
+  e.preventDefault(); el.setPointerCapture(e.pointerId);
+  S.sel = w.id; document.querySelectorAll(".tile.sel").forEach((t) => t.classList.remove("sel")); el.classList.add("sel"); renderInspector();
+  drag = { w, el, resize, x0: e.clientX, y0: e.clientY, orig: { col: w.col, row: w.row, colspan: w.colspan, rowspan: w.rowspan }, moved: false };
+  el.onpointermove = onDrag; el.onpointerup = endDrag; el.onpointercancel = endDrag;
+}
+function candidate(e) {
+  const { w, orig, resize, x0, y0 } = drag, d = def(w.id), g = S.screen;
+  const dc = Math.round((e.clientX - x0) / geo.tw), dr = Math.round((e.clientY - y0) / geo.th);
+  const c = { ...orig };
+  if (resize) {
+    c.colspan = Math.round((orig.colspan + dc) / d.stepc) * d.stepc;
+    c.rowspan = Math.round((orig.rowspan + dr) / d.stepr) * d.stepr;
+    c.colspan = Math.max(Math.max(d.minc, d.stepc), Math.min(c.colspan, d.maxc, g.cols - c.col));
+    c.rowspan = Math.max(Math.max(d.minr, d.stepr), Math.min(c.rowspan, d.maxr, g.rows - c.row));
+  } else {
+    c.col = Math.round((orig.col + dc) / d.stepc) * d.stepc;
+    c.row = Math.round((orig.row + dr) / d.stepr) * d.stepr;
+    c.col = Math.max(0, Math.min(c.col, g.cols - c.colspan));
+    c.row = Math.max(0, Math.min(c.row, g.rows - c.rowspan));
+  }
+  return c;
+}
+function onDrag(e) {
+  if (!drag) return;
+  const c = candidate(e); drag.moved = true;
+  const test = { ...drag.w, ...c };
+  const bad = curPage().widgets.some((o) => o !== drag.w && isPlaced(o) && overlaps(o, test));
+  tileStyle(drag.el, test);
+  drag.el.classList.toggle("invalid", bad);
+  drag.el.querySelector(".sz").textContent = `${c.colspan}x${c.rowspan}`;
+  drag.cand = bad ? null : c;
+}
+function endDrag() {
+  if (!drag) return;
+  const { w, cand, orig } = drag;
+  if (cand && (cand.col !== orig.col || cand.row !== orig.row || cand.colspan !== orig.colspan || cand.rowspan !== orig.rowspan)) {
+    pushHistory(); Object.assign(w, cand);
+  }
+  drag = null; render();
+}
+
+// Auto place: first free spot, top-left first. Tries default span, then minimum.
+function findSpot(p, cs, rs, d) {
+  const g = S.screen;
+  for (let r = 0; r + rs <= g.rows; r += d.stepr) for (let c = 0; c + cs <= g.cols; c += d.stepc) {
+    const t = { col: c, row: r, colspan: cs, rowspan: rs };
+    if (!p.widgets.some((o) => isPlaced(o) && overlaps(o, t))) return t;
+  }
+  return null;
+}
+function placeWidget(id) {
+  const p = curPage(), d = def(id), g = S.screen;
+  const cs = clampSpan(d.dc, d.minc, d.maxc, d.stepc, g.cols), rs = clampSpan(d.dr, d.minr, d.maxr, d.stepr, g.rows);
+  const spot = findSpot(p, cs, rs, d) || findSpot(p, Math.max(d.minc, d.stepc), Math.max(d.minr, d.stepr), d);
+  if (!spot) { msg(`No free space on this page for ${displayName(id)} (needs at least ${Math.max(d.minc, d.stepc)}x${Math.max(d.minr, d.stepr)}).`, "bad"); return; }
+  pushHistory();
+  let w = p.widgets.find((x) => x.id === id);
+  if (!w) { w = { id, enabled: true, col: -1, row: -1, colspan: cs, rowspan: rs }; p.widgets.push(w); }
+  Object.assign(w, spot, { enabled: true });
+  S.sel = id; render();
+}
+function nextInstance(base) {
+  let n = 0;
+  for (const p of S.pages) for (const w of p.widgets) { const [b, k] = w.id.split(":"); if (b === base && k && +k > n) n = +k; }
+  return base + ":" + (n + 1);
+}
+function removeWidget(id) {
+  const p = curPage(), w = p.widgets.find((x) => x.id === id); if (!w) return;
+  pushHistory();
+  // Keep a disabled entry: page 1 re-adds missing default widgets, and keeping config is harmless.
+  w.enabled = false; w.col = -1; w.row = -1;
+  if (S.sel === id) S.sel = null;
+  render();
+}
+
+function renderPalette() {
+  const p = curPage(), f = $("palFilter").value.trim().toLowerCase(), el = $("palette");
+  el.innerHTML = "";
+  const placedIds = new Set(p.widgets.filter(isPlaced).map((w) => w.id));
+  const items = [];
+  // Existing but unplaced entries on this page (incl. instances and unknown ids)
+  for (const w of p.widgets) if (!isPlaced(w)) items.push({ id: w.id, label: displayName(w.id), existing: true });
+  for (const d of Object.values(CATALOG)) {
+    if (d.multi) items.push({ id: null, base: d.id, label: d.name + " (new)", multi: true });
+    else if (!placedIds.has(d.id) && !p.widgets.some((w) => w.id === d.id)) items.push({ id: d.id, label: d.name });
+  }
+  items.sort((a, b) => a.label.localeCompare(b.label));
+  for (const it of items) {
+    if (f && !it.label.toLowerCase().includes(f) && !(it.id || it.base).includes(f)) continue;
+    const d = def(it.id || it.base), gs = gateState(d.gate);
+    const row = document.createElement("div"); row.className = "pal";
+    const badges = [gs === false ? "no hw?" : "", d.screen ? "screen" : "", d.build ? "build" : ""].filter(Boolean).join(" · ");
+    row.innerHTML = `<span class="n" title="${esc((it.id || it.base) + (d.gate ? "\nNeeds: " + d.gate : ""))}">${esc(it.label)}</span>${badges ? `<span class="b">${badges}</span>` : ""}`;
+    const b = document.createElement("button"); b.textContent = "Add";
+    b.onclick = () => placeWidget(it.multi ? nextInstance(it.base) : it.id);
+    row.appendChild(b); el.appendChild(row);
+  }
+}
+
+function renderInspector() {
+  const el = $("inspector"), p = curPage(), w = p && p.widgets.find((x) => x.id === S.sel);
+  if (!w) { el.innerHTML = '<span class="small">Click a widget. Drag to move, drag the corner to resize. Delete key removes it.</span>'; return; }
+  const d = def(w.id), pr = problems(w, p), gs = gateState(d.gate);
+  el.innerHTML = `
+    <div><b>${esc(displayName(w.id))}</b> <span class="small">${esc(w.id)}</span></div>
+    <div class="row"><label>Col <input type="number" id="iCol" value="${w.col}" step="${d.stepc}"></label><label>Row <input type="number" id="iRow" value="${w.row}" step="${d.stepr}"></label></div>
+    <div class="row"><label>W <input type="number" id="iW" value="${w.colspan}" step="${d.stepc}"></label><label>H <input type="number" id="iH" value="${w.rowspan}" step="${d.stepr}"></label></div>
+    <div class="small">Size ${d.minc}x${d.minr} to ${Math.min(d.maxc, S.screen.cols)}x${Math.min(d.maxr, S.screen.rows)} tracks, step ${d.stepc}x${d.stepr}.</div>
+    ${d.gate ? `<div class="small">Needs: ${esc(d.gate)}${gs === false ? ' — <span style="color:var(--warn)">not found on this printer</span>' : gs === true ? " — found" : ""}</div>` : ""}
+    ${d.screen ? '<div class="small">Screen-scoped: HelixScreen strips it when a layout is shared to another screen.</div>' : ""}
+    ${d.build ? '<div class="small">Only in builds with this feature compiled in.</div>' : ""}
+    ${pr.length ? `<div class="msg bad">${esc(pr.join("\n"))}</div>` : ""}
+    <h2>Config (JSON)</h2>
+    <textarea id="iCfg" rows="5" spellcheck="false">${esc(w.config ? JSON.stringify(w.config, null, 2) : "")}</textarea>
+    <div class="row"><button id="iApply">Apply</button><button id="iRemove">Remove from page</button></div>`;
+  $("iApply").onclick = () => {
+    const nums = ["iCol", "iRow", "iW", "iH"].map((k) => parseInt($(k).value, 10));
+    if (nums.some((n) => !Number.isInteger(n))) { msg("Position and size must be whole numbers.", "bad"); return; }
+    let cfg = undefined; const t = $("iCfg").value.trim();
+    if (t) { try { cfg = JSON.parse(t); if (typeof cfg !== "object" || Array.isArray(cfg)) throw new Error("must be an object"); } catch (e) { msg("Config JSON: " + e.message, "bad"); return; } }
+    pushHistory();
+    [w.col, w.row, w.colspan, w.rowspan] = nums;
+    if (cfg && Object.keys(cfg).length) w.config = cfg; else delete w.config;
+    render();
+  };
+  $("iRemove").onclick = () => removeWidget(w.id);
+}
+
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+function buildHome() {
+  const home = structuredClone(S.home || {});
+  for (const k of OWNED_KEYS) delete home[k];
+  const pages = S.pages.map((p) => ({ id: p.id, widgets: p.widgets.map((w) => {
+    const o = { id: w.id, enabled: w.enabled };
+    if (w.config && Object.keys(w.config).length) o.config = w.config;
+    o.col = isPlaced(w) ? w.col : -1; o.row = isPlaced(w) ? w.row : -1; o.colspan = w.colspan; o.rowspan = w.rowspan;
+    return o;
+  }) }));
+  // Page 1: HelixScreen appends every catalog widget it doesn't find, at its default
+  // enabled state. Write missing default-on ones as disabled so removed defaults stay removed.
+  const p0 = new Set(pages[0].widgets.map((w) => w.id));
+  for (const d of Object.values(CATALOG)) if (!p0.has(d.id) && d.en) pages[0].widgets.push({ id: d.id, enabled: false, col: -1, row: -1, colspan: d.dc, rowspan: d.dr });
+  home.pages = pages;
+  home.main_page_index = S.mainPage;
+  home.next_page_id = Math.max(S.nextPageId, S.pages.length);
+  home.grid = `${S.screen.cols}x${S.screen.rows}`;
+  return home;
+}
+
+function exportFile() {
+  if (!S.doc) return;
+  const bad = validateAll(false);
+  if (bad && !confirm(`${bad} widget(s) have problems (red). HelixScreen will move or shrink them. Export anyway?`)) return;
+  const doc = structuredClone(S.doc);
+  doc.printers[S.printerKey].panel_widgets = doc.printers[S.printerKey].panel_widgets || {};
+  doc.printers[S.printerKey].panel_widgets.home = buildHome();
+  const blob = new Blob([JSON.stringify(doc, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "settings.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg("Downloaded settings.json. Follow the steps under 'Copy to the printer'.", "ok");
+}
+
+function renderCopyHelp() {
+  const pr = printers[printerIdx], el = $("copyHelp");
+  if (!pr) { el.textContent = "Pick a printer."; return; }
+  const plat = PLATFORMS[pr.platform] || PLATFORMS.generic_init, path = pr.path, ssh = pr.ssh || "root@PRINTER";
+  const q = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
+  el.innerHTML = `
+    <div class="small">${esc(plat.name)}. Commands are for Git Bash, macOS or Linux, run in the folder holding the file. They use <code>cat</code> over ssh, so they also work on printers without scp.</div>
+    <p class="small"><b>1. Get the current file</b> (then <i>Open settings.json…</i>):</p>
+    <pre class="cmd">ssh ${esc(ssh)} ${esc(q("cat " + path))} &gt; settings.json</pre>
+    <p class="small"><b>2. After exporting:</b> stop HelixScreen and back up the old file. HelixScreen overwrites settings.json while it runs, so it must be stopped first.</p>
+    <pre class="cmd">ssh ${esc(ssh)} ${esc(q(plat.stop + "; cp " + path + " " + path + ".pre-layout-$(date +%Y%m%d-%H%M%S)"))}</pre>
+    <p class="small"><b>3. Copy the new file:</b></p>
+    <pre class="cmd">ssh ${esc(ssh)} ${esc(q("cat > " + path))} &lt; settings.json</pre>
+    <p class="small"><b>4. Start HelixScreen:</b></p>
+    <pre class="cmd">ssh ${esc(ssh)} ${esc(q(plat.start))}</pre>
+    <p class="small"><b>Undo:</b> stop it again, copy the newest <code>settings.json.pre-layout-*</code> back over settings.json, start it.</p>`;
+}
+
+// ---------------------------------------------------------------------------
+// Sources
+// ---------------------------------------------------------------------------
+function activePrinterKey(doc) {
+  const ps = doc.printers;
+  if (!ps || typeof ps !== "object") return null;
+  const id = doc.active_printer_id;
+  if (id && ps[id] && typeof ps[id] === "object") return id;
+  if (ps.default && typeof ps.default === "object") return "default";
+  return Object.keys(ps).find((k) => ps[k] && typeof ps[k] === "object") || null;
+}
+
+function openDoc(doc, name) {
+  clearMsgs();
+  if (!doc || typeof doc !== "object" || !doc.printers) { msg("That is not a HelixScreen settings.json (no \"printers\").", "bad"); return; }
+  const key = activePrinterKey(doc);
+  if (!key) { msg("settings.json has no printer entry yet. Finish HelixScreen's setup wizard on the printer first.", "bad"); return; }
+  if (!doc.config_version) msg("settings.json has no config_version. HelixScreen may replace a file like this from its backup.", "warn");
+  S.doc = doc; S.docName = name; S.printerKey = key;
+  const home = doc.printers[key].panel_widgets && doc.printers[key].panel_widgets.home;
+  if (!home) msg("No saved home layout in this file (HelixScreen is using its default). Starting from an empty page.", "warn");
+  S.source = `${name} — printer "${doc.printers[key].printer_name || key}"`;
+  loadHome(home || null, true);
+  $("srcInfo").textContent = S.source;
+}
+
+async function mr(pr, path) {
+  const r = await fetch(pr.url.replace(/\/$/, "") + path, { cache: "no-store" });
+  if (!r.ok) { const e = new Error(r.status + " " + r.statusText); e.status = r.status; throw e; }
+  return r;
+}
+
+async function readFromPrinter() {
+  const pr = printers[printerIdx]; if (!pr) return;
+  clearMsgs(); $("btnConnect").disabled = true;
+  try {
+    try {
+      const j = await (await mr(pr, "/printer/objects/list")).json();
+      S.objects = new Set(j.result.objects);
+    } catch (e) { S.objects = null; msg("Could not read Klipper objects (" + e.message + "); hardware hints are off.", "warn"); }
+    let doc = null;
+    if (pr.cfgPath) {
+      try { doc = await (await mr(pr, "/server/files/config/" + pr.cfgPath.split("/").map(encodeURIComponent).join("/"))).json(); }
+      catch (e) { msg(`settings.json not readable via Moonraker (${e.message}).`, "warn"); }
+    }
+    if (doc) { openDoc(doc, pr.name + " (via Moonraker)"); msg("Loaded the full settings.json from Moonraker. Export is available.", "ok"); return; }
+    let item = null;
+    try { item = (await (await mr(pr, "/server/database/item?namespace=helix-screen&key=home_layout")).json()).result.value; }
+    catch (e) {
+      if (e.status === 404) msg("The printer hasn't published a home layout yet. HelixScreen publishes it after the layout is edited once on the printer. Open settings.json instead (step 1 on the right).", "warn");
+      else msg("Could not reach Moonraker at " + pr.url + " (" + e.message + "). If the page loads but this fails, check [authorization] cors_domains in moonraker.conf.", "bad");
+      return;
+    }
+    S.doc = null; S.printerKey = null;
+    loadHome({ pages: item.pages, main_page_index: item.main_page_index, grid: item.grid }, true);
+    S.source = `${pr.name} — published layout (HelixScreen ${item.app_version || "?"}, saved ${item.saved_at ? new Date(item.saved_at * 1000).toLocaleString() : "?"})`;
+    $("srcInfo").textContent = S.source;
+    msg("Loaded the layout the printer published to Moonraker. Screen-only widgets (clock, tips, notifications, lock, network, shutdown) may be missing from it.\nTo export, open the printer's settings.json too: your edits here are kept.", "ok");
+    render();
+  } finally { $("btnConnect").disabled = false; }
+}
+
+// Opening settings.json after reading from Moonraker keeps the current edits.
+function openFile(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    let doc; try { doc = JSON.parse(rd.result); } catch (e) { msg("Not valid JSON: " + e.message, "bad"); return; }
+    const keep = S.pages.length && S.history.length && !S.doc && confirm("Keep the layout you are editing and just attach this settings.json for export?\n\nOK = keep my edits, Cancel = load the layout from the file.");
+    if (keep) {
+      const saved = snapshot(); const hist = S.history;
+      openDoc(doc, file.name);
+      const o = JSON.parse(saved); S.pages = o.pages; S.mainPage = o.mainPage; S.nextPageId = o.nextPageId; S.page = o.page; S.history = hist;
+      render();
+    } else openDoc(doc, file.name);
+  };
+  rd.readAsText(file);
+}
+
+// ---------------------------------------------------------------------------
+// Printers dialog, screens, wiring
+// ---------------------------------------------------------------------------
+function fillPrinterSel() {
+  const s = $("printerSel"); s.innerHTML = "";
+  printers.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.name; s.appendChild(o); });
+  s.value = printerIdx;
+}
+function fillScreenSel() {
+  const s = $("screenSel"); s.innerHTML = "";
+  for (const sc of SCREENS) { const o = document.createElement("option"); o.value = sc.key; o.textContent = `${sc.key} — ${sc.note}`; s.appendChild(o); }
+  s.value = S.screen.key;
+}
+function setScreen(key) {
+  const sc = SCREENS.find((s) => s.key === key) || SCREENS[0];
+  if (sc === S.screen) return;
+  const from = S.screen; S.screen = sc; $("screenSel").value = sc.key;
+  if (S.pages.some((p) => p.widgets.some(isPlaced)) && (from.cols !== sc.cols || from.rows !== sc.rows)) {
+    S.history = []; $("btnUndo").disabled = true; portAll(from, sc); msg(`Converted the layout from ${from.cols}x${from.rows} to ${sc.cols}x${sc.rows}. Check positions.`, "warn");
+  }
+}
+function selectPrinter(i) {
+  printerIdx = i; store("hle.printerIdx", i);
+  const pr = printers[i]; if (pr && pr.screen) setScreen(pr.screen);
+  render();
+}
+function renderPrinterTable() {
+  const tb = $("plistBody"); tb.innerHTML = "";
+  printers.forEach((p, i) => {
+    const tr = document.createElement("tr");
+    const cell = (k, ph) => `<td><input data-k="${k}" value="${esc(p[k] || "")}" placeholder="${ph}"></td>`;
+    tr.innerHTML = cell("name", "Name") + cell("url", "http://ip:7125") +
+      `<td><select data-k="screen">${SCREENS.map((s) => `<option ${s.key === p.screen ? "selected" : ""}>${s.key}</option>`).join("")}</select></td>` +
+      `<td><select data-k="platform">${Object.keys(PLATFORMS).map((k) => `<option ${k === p.platform ? "selected" : ""}>${k}</option>`).join("")}</select></td>` +
+      cell("ssh", "root@ip") + cell("path", "/path/settings.json") + cell("cfgPath", "helixscreen/settings.json") +
+      `<td><button data-del>✕</button></td>`;
+    tr.querySelectorAll("[data-k]").forEach((inp) => inp.onchange = () => { p[inp.dataset.k] = inp.value.trim(); store("hle.printers", printers); });
+    tr.querySelector("[data-del]").onclick = () => { printers.splice(i, 1); store("hle.printers", printers); renderPrinterTable(); };
+    tb.appendChild(tr);
+  });
+}
+
+$("printerSel").onchange = (e) => selectPrinter(+e.target.value);
+$("screenSel").onchange = (e) => { setScreen(e.target.value); render(); };
+$("btnConnect").onclick = readFromPrinter;
+$("btnOpen").onclick = () => $("fileIn").click();
+$("fileIn").onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
+$("btnExport").onclick = exportFile;
+$("btnUndo").onclick = undo;
+$("palFilter").oninput = renderPalette;
+$("btnPrinters").onclick = () => { renderPrinterTable(); $("dlgPrinters").showModal(); };
+$("btnAddPrinter").onclick = () => { printers.push({ name: "New printer", url: "http://", screen: "480x272", platform: "generic_init", ssh: "", path: "", cfgPath: "" }); store("hle.printers", printers); renderPrinterTable(); };
+$("btnResetPrinters").onclick = () => { if (confirm("Replace the printer list with the defaults?")) { printers = structuredClone(DEFAULT_PRINTERS); store("hle.printers", printers); renderPrinterTable(); } };
+$("btnClosePrinters").onclick = () => { $("dlgPrinters").close(); printerIdx = Math.min(printerIdx, Math.max(0, printers.length - 1)); fillPrinterSel(); selectPrinter(printerIdx); };
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea, select")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); undo(); }
+  else if ((e.key === "Delete" || e.key === "Backspace") && S.sel) { e.preventDefault(); removeWidget(S.sel); }
+});
+window.addEventListener("resize", () => renderGrid());
+
+async function init() {
+  try {
+    const r = await fetch("printers.json", { cache: "no-store" });
+    if (r.ok) {
+      const list = await r.json();
+      if (Array.isArray(list) && list.length) {
+        DEFAULT_PRINTERS = list;
+        if (!load("hle.printers", null)) { printers = structuredClone(list); printerIdx = Math.min(printerIdx, printers.length - 1); }
+      }
+    }
+  } catch (e) { /* no printers.json: keep the built-in templates */ }
+  fillPrinterSel();
+  if (printers[printerIdx] && printers[printerIdx].screen) S.screen = SCREENS.find((s) => s.key === printers[printerIdx].screen) || SCREENS[0];
+  fillScreenSel();
+  S.pages = [{ id: "main", widgets: [] }];
+  render();
+}
+init();
+</script>
+</body>
+</html>

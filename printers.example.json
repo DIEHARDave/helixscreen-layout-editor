@@ -1,0 +1,6 @@
+[
+  { "name": "FLSUN T1 Pro", "url": "http://192.168.1.50:7125", "screen": "480x272", "platform": "flsun_t1",
+    "ssh": "root@192.168.1.50", "path": "/home/pi/helixscreen/config/settings.json", "cfgPath": "" },
+  { "name": "Snapmaker U1", "url": "http://192.168.1.51:7125", "screen": "480x320", "platform": "snapmaker_u1",
+    "ssh": "root@192.168.1.51", "path": "/home/lava/printer_data/config/helixscreen/settings.json", "cfgPath": "helixscreen/settings.json" }
+]
