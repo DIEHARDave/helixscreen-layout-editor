@@ -41,7 +41,10 @@ h2:first-child { margin-top: 0; }
 #pages { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
 #pages button.active { background: #1f4f86; border-color: #2d6bb3; }
 #panel { position: relative; background: #000; border: 2px solid #444; border-radius: 8px; margin: 0 auto 10px; }
-#navbar { position: absolute; left: 0; top: 0; bottom: 0; background: #0d0f12; border-right: 1px solid #222; }
+#navbar { position: absolute; background: #0d0f12; display: flex; justify-content: space-evenly; align-items: center; }
+#navbar .navbtn { background: none; border: none; padding: 0; color: #7d8590; display: flex; align-items: center; justify-content: center; }
+#navbar .navbtn.active { color: var(--accent); }
+#navbar .navbtn:not(.active) { cursor: help; }
 #grid { position: absolute; background-color: #0b0c0e; }
 .track-line { position: absolute; background: #1b1e24; }
 .track-line.cell { background: #2a2f39; }
@@ -91,7 +94,6 @@ table.plist input, table.plist select { width: 100%; }
     <button id="btnSsh" title="Copy settings.json to the printer by hand over ssh">SSH instructions</button>
   </div>
   <div class="hrow">
-    <button id="btnTemplate" title="Start a new layout from HelixScreen's default for the selected screen size">New from template</button>
     <select id="screenSel" title="Screen size"></select>
     <button id="btnOpen">Open settings.json…</button><input type="file" id="fileIn" accept=".json,application/json" hidden>
     <button id="btnExport" disabled>Export settings.json</button>
@@ -470,6 +472,19 @@ function gateState(gate) {
 // ---------------------------------------------------------------------------
 function curPage() { return S.pages[S.page]; }
 let geo = null;
+// ui_xml/navigation_bar.xml: nav_width_<tier> and the five buttons.
+const NAV_WIDTH = { micro: 42, tiny: 54, small: 76, medium: 104, large: 132, xlarge: 148, xxlarge: 176 };
+const NAV_ITEMS = [
+  { id: "home", name: "Home", icon: "home_outline", active: "home" },
+  { id: "controls", name: "Controls", icon: "fine_tune" },
+  { id: "filament", name: "Filament", icon: "filament_outline" },
+  { id: "settings", name: "Settings", icon: "settings_outline" },
+  { id: "advanced", name: "More", icon: "dots_vertical" },
+];
+function tierOf(s) {
+  const n = Math.min(s.w, s.h);
+  return n <= 272 ? "micro" : n <= 390 ? "tiny" : n <= 460 ? "small" : n <= 550 ? "medium" : n <= 700 ? "large" : n <= 1000 ? "xlarge" : "xxlarge";
+}
 
 function render() {
   renderPages(); renderGrid(); renderPalette(); renderInspector(); renderCopyHelp();
@@ -514,9 +529,21 @@ function renderGrid() {
   const zoom = Math.max(1, Math.min(3, Math.floor((($("center").clientWidth || 800) - 40) / g.w * 4) / 4));
   const panel = $("panel"), grid = $("grid");
   panel.style.width = g.w * zoom + 4 + "px"; panel.style.height = g.h * zoom + 4 + "px";
-  const navW = (g.w - g.cw) * 0.75; // navbar + padding (approximation)
-  $("navbar").style.width = navW * zoom + "px";
-  const gx = (g.w - g.cw - navW / 3) * zoom, gy = ((g.h - g.ch) / 2) * zoom;
+  // HelixScreen's navigation bar: left in landscape, along the bottom in portrait.
+  const navW = NAV_WIDTH[tierOf(g)], portrait = g.w / g.h < 0.8;
+  const nav = $("navbar");
+  Object.assign(nav.style, portrait
+    ? { left: 0, right: 0, top: "auto", bottom: 0, width: "auto", height: navW * zoom + "px", flexDirection: "row", borderRight: "none", borderTop: "1px solid #222" }
+    : { left: 0, top: 0, bottom: 0, right: "auto", width: navW * zoom + "px", height: "auto", flexDirection: "column", borderRight: "1px solid #222", borderTop: "none" });
+  const icPx = Math.max(12, Math.min(navW * 0.5, (portrait ? g.w : g.h) / 7) * zoom);
+  nav.innerHTML = NAV_ITEMS.map((n, i) =>
+    `<button class="navbtn${i === 0 ? " active" : ""}" data-nav="${i}" title="${esc(n.name)}"><span class="ic" style="font-size:${icPx}px">${glyph(ICON_CP[i === 0 ? n.active : n.icon])}</span></button>`).join("");
+  nav.querySelectorAll("[data-nav]").forEach((b) => b.onclick = () => {
+    const n = NAV_ITEMS[+b.dataset.nav];
+    if (n.id !== "home") msg(`${n.name} is a fixed screen in HelixScreen: only the Home screen has a layout you can change. Its extra pages (the dots under the Home screen on the printer) are the Page tabs above.`, "warn");
+  });
+  const gx = (portrait ? (g.w - g.cw) / 2 : navW + (g.w - navW - g.cw) / 2) * zoom;
+  const gy = (portrait ? (g.h - navW - g.ch) / 2 : (g.h - g.ch) / 2) * zoom;
   grid.style.left = gx + "px"; grid.style.top = gy + "px";
   grid.style.width = g.cw * zoom + "px"; grid.style.height = g.ch * zoom + "px";
   const tw = (g.cw * zoom) / g.cols, th = (g.ch * zoom) / g.rows;
@@ -814,93 +841,6 @@ function openFile(file) {
     } else openDoc(doc, file.name);
   };
   rd.readAsText(file);
-}
-
-// ---------------------------------------------------------------------------
-// New from template: HelixScreen's default home layout for a screen size.
-// Table: assets/config/default_layout.json; rules: include/default_layout_resolver.h.
-// ---------------------------------------------------------------------------
-// helixscreen assets/config/default_layout.json @ cb8b59be8e (comments stripped)
-const DEFAULT_LAYOUT = {"version":1,"candidate_lists":{"ENV_FIL":["filament","led","dryer",{"id":"chamber_temperature","requires":["printer_is_enclosed"]},{"id":"active_spool","requires":["printer_has_spoolman"]}]},"anchors":[{"id":"printer_image","placements":{"micro":{"col":0,"row":0,"colspan":6,"rowspan":4},"tiny":{"col":0,"row":0,"colspan":4,"rowspan":4},"small":{"col":0,"row":0,"colspan":4,"rowspan":4},"medium":{"col":0,"row":0,"colspan":4,"rowspan":4},"large":{"col":0,"row":0,"colspan":4,"rowspan":4},"xlarge":{"col":0,"row":0,"colspan":4,"rowspan":4},"xxlarge":{"col":0,"row":0,"colspan":6,"rowspan":6},"medium+ams_is_tool_changer":{"col":0,"row":0,"colspan":6,"rowspan":4},"large+ams_is_tool_changer":{"col":0,"row":0,"colspan":6,"rowspan":4},"xlarge+ams_is_tool_changer":{"col":0,"row":0,"colspan":6,"rowspan":4}}},{"id":"temperature","placements":{"micro":{"col":6,"row":0,"colspan":2,"rowspan":2},"micro@8x6":{"col":0,"row":0,"colspan":2,"rowspan":2},"tiny":{"col":4,"row":0,"colspan":2,"rowspan":2},"small":{"col":4,"row":0,"colspan":2,"rowspan":2},"medium":{"col":4,"row":0,"colspan":2,"rowspan":2},"large":{"col":4,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":4,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":16,"row":0,"colspan":2,"rowspan":2}}},{"id":"bed_temperature","placements":{"micro":{"col":8,"row":0,"colspan":2,"rowspan":2},"micro@8x6":{"col":2,"row":0,"colspan":2,"rowspan":2},"tiny":{"col":6,"row":0,"colspan":2,"rowspan":2},"small":{"col":6,"row":0,"colspan":2,"rowspan":2},"medium":{"col":6,"row":0,"colspan":2,"rowspan":2},"large":{"col":6,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":6,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":18,"row":0,"colspan":2,"rowspan":2}}},{"id":"fan_stack","placements":{"micro":{"col":6,"row":2,"colspan":2,"rowspan":2},"tiny":{"col":4,"row":2,"colspan":2,"rowspan":2},"small":{"col":4,"row":2,"colspan":2,"rowspan":2},"medium":{"col":8,"row":0,"colspan":2,"rowspan":2},"large":{"col":12,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":12,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":20,"row":0,"colspan":2,"rowspan":2},"micro+ams_is_tool_changer":{"col":8,"row":0,"colspan":2,"rowspan":2},"tiny+ams_is_tool_changer":{"col":6,"row":0,"colspan":2,"rowspan":2},"small+ams_is_tool_changer":{"col":6,"row":0,"colspan":2,"rowspan":2}}},{"id":"notifications","placements":{"micro":{"col":10,"row":0,"colspan":2,"rowspan":2},"micro@8x6":{"col":6,"row":0,"colspan":2,"rowspan":2},"tiny":{"col":8,"row":0,"colspan":2,"rowspan":2},"small":{"col":8,"row":0,"colspan":2,"rowspan":2},"medium":{"col":10,"row":0,"colspan":2,"rowspan":2},"large":{"col":14,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":14,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":22,"row":0,"colspan":2,"rowspan":2}}},{"id":"print_status","config":{"layout_style":"detailed"},"placements":{"micro":{"col":0,"row":4,"colspan":8,"rowspan":4},"micro@8x6":{"col":0,"row":2,"colspan":8,"rowspan":4},"tiny":{"col":0,"row":4,"colspan":10,"rowspan":4},"small":{"col":0,"row":4,"colspan":10,"rowspan":4},"medium":{"col":0,"row":4,"colspan":8,"rowspan":4},"large":{"col":0,"row":4,"colspan":8,"rowspan":4},"xlarge":{"col":0,"row":4,"colspan":8,"rowspan":4},"xxlarge":{"col":6,"row":0,"colspan":10,"rowspan":6}}},{"id":"temp_graph","placements":{"micro":{"col":8,"row":4,"colspan":4,"rowspan":4},"medium":{"col":8,"row":2,"colspan":4,"rowspan":6},"large":{"col":12,"row":6,"colspan":4,"rowspan":4},"xlarge":{"col":12,"row":6,"colspan":4,"rowspan":4},"xxlarge":{"col":0,"row":6,"colspan":16,"rowspan":6},"medium+ams_is_tool_changer":{"col":8,"row":4,"colspan":4,"rowspan":4}}},{"id":"tips","placements":{"small":{"col":0,"row":8,"colspan":10,"rowspan":2},"large":{"col":0,"row":8,"colspan":8,"rowspan":2},"xlarge":{"col":0,"row":8,"colspan":8,"rowspan":2},"xxlarge":{"col":0,"row":12,"colspan":16,"rowspan":2}}},{"slot":"tool_strip","placements":{"large":{"col":8,"row":2,"colspan":8,"rowspan":2},"xlarge":{"col":8,"row":2,"colspan":8,"rowspan":2},"xxlarge":{"col":16,"row":8,"colspan":8,"rowspan":2}},"alternatives":[{"cells":[{"candidates":[{"id":"tool_switcher","requires":["ams_is_tool_changer"]}],"at":[0,0,8,2]}]}]},{"slot":"spool_env","placements":{"micro":{"col":8,"row":2,"colspan":4,"rowspan":2},"micro@8x6":{"col":4,"row":0,"colspan":2,"rowspan":2},"tiny":{"col":6,"row":2,"colspan":4,"rowspan":2},"small":{"col":6,"row":2,"colspan":4,"rowspan":2},"large":{"col":8,"row":0,"colspan":4,"rowspan":2},"xlarge":{"col":8,"row":0,"colspan":4,"rowspan":2},"xxlarge":{"col":16,"row":2,"colspan":4,"rowspan":2}},"alternatives":[{"cells":[{"candidates":[{"id":"tool_switcher","requires":["ams_is_tool_changer"]}],"at":[0,0,4,2]}]},{"cells":[{"candidates":["ams"],"at":[0,0,4,2]}]},{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]},{"candidates":"ENV_FIL","at":[2,0,2,2]}]},{"cells":[{"candidates":["ams","filament","led","dryer",{"id":"chamber_temperature","requires":["printer_is_enclosed"]},{"id":"active_spool","requires":["printer_has_spoolman"]}],"at":[0,0,2,2]}]}]},{"slot":"spool_env_rl","placements":{"medium":{"col":4,"row":2,"colspan":4,"rowspan":2},"medium+ams_is_tool_changer":{"col":8,"row":2,"colspan":4,"rowspan":2}},"alternatives":[{"cells":[{"candidates":[{"id":"tool_switcher","requires":["ams_is_tool_changer"]}],"at":[0,0,4,2]}]},{"cells":[{"candidates":["ams"],"at":[0,0,4,2]}]},{"cells":[{"candidates":"ENV_FIL","at":[2,0,2,2]},{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"readout_1","placements":{"xxlarge":{"col":20,"row":2,"colspan":2,"rowspan":2}},"alternatives":[{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"readout_2","placements":{"xxlarge":{"col":22,"row":2,"colspan":2,"rowspan":2}},"alternatives":[{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"mesh","placements":{"large":{"col":8,"row":6,"colspan":4,"rowspan":4},"xlarge":{"col":8,"row":6,"colspan":4,"rowspan":4},"xxlarge":{"col":16,"row":4,"colspan":8,"rowspan":4}},"alternatives":[{"cells":[{"candidates":["bed_mesh_tile"],"at":[0,0,8,6]}]},{"cells":[{"candidates":["bed_mesh_tile"],"at":[0,0,8,4]}]},{"cells":[{"candidates":["bed_mesh_tile"],"at":[0,0,4,4]}]}]}],"disabled":{"micro":["tips"],"micro@8x6":["tips","temp_graph","printer_image","fan_stack"],"tiny":["tips","temp_graph"],"small":["temp_graph"],"medium":["tips"],"micro+ams_is_tool_changer":["tips","temperature","bed_temperature"],"tiny+ams_is_tool_changer":["tips","temp_graph","temperature","bed_temperature"],"small+ams_is_tool_changer":["temp_graph","temperature","bed_temperature"],"medium+ams_is_tool_changer":["tips","temperature","bed_temperature"],"large+ams_is_tool_changer":["temperature","bed_temperature"],"xlarge+ams_is_tool_changer":["temperature","bed_temperature"],"xxlarge+ams_is_tool_changer":["temperature","bed_temperature"]},"gaps":{"large":[[4,2,4,2],[8,4,8,2]],"xlarge":[[4,2,4,2],[8,4,8,2]],"xxlarge":[[16,10,8,4]],"micro@8x6":[],"micro+ams_is_tool_changer":[[6,0,2,4]],"tiny+ams_is_tool_changer":[[4,0,2,4]],"small+ams_is_tool_changer":[[4,0,2,4]],"medium+ams_is_tool_changer":[[6,0,2,4]],"large+ams_is_tool_changer":[[6,0,2,4],[8,4,8,2]],"xlarge+ams_is_tool_changer":[[6,0,2,4],[8,4,8,2]],"xxlarge+ams_is_tool_changer":[[16,0,4,2],[16,10,8,4]]},"variants":{"ultrawide":{"anchors":[{"id":"printer_image","placements":{"tiny":{"col":0,"row":0,"colspan":8,"rowspan":4},"small":{"col":0,"row":0,"colspan":8,"rowspan":4},"medium":{"col":0,"row":0,"colspan":6,"rowspan":4},"xlarge":{"col":0,"row":0,"colspan":8,"rowspan":4}}},{"id":"temperature","placements":{"tiny":{"col":28,"row":0,"colspan":2,"rowspan":2},"small":{"col":38,"row":0,"colspan":2,"rowspan":2},"medium":{"col":22,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":26,"row":0,"colspan":2,"rowspan":2}}},{"id":"bed_temperature","placements":{"tiny":{"col":30,"row":0,"colspan":2,"rowspan":2},"small":{"col":40,"row":0,"colspan":2,"rowspan":2},"medium":{"col":24,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":28,"row":0,"colspan":2,"rowspan":2}}},{"id":"fan_stack","placements":{"tiny":{"col":32,"row":0,"colspan":2,"rowspan":2},"small":{"col":42,"row":0,"colspan":2,"rowspan":2},"medium":{"col":26,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":30,"row":0,"colspan":2,"rowspan":2}}},{"id":"notifications","placements":{"tiny":{"col":34,"row":0,"colspan":2,"rowspan":2},"small":{"col":44,"row":0,"colspan":2,"rowspan":2},"medium":{"col":28,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":32,"row":0,"colspan":2,"rowspan":2}}},{"id":"print_status","config":{"layout_style":"detailed"},"placements":{"tiny":{"col":0,"row":4,"colspan":18,"rowspan":4},"small":{"col":0,"row":4,"colspan":23,"rowspan":6},"medium":{"col":0,"row":4,"colspan":15,"rowspan":4},"xlarge":{"col":0,"row":4,"colspan":17,"rowspan":6}}},{"id":"temp_graph","placements":{"tiny":{"col":18,"row":4,"colspan":18,"rowspan":4},"small":{"col":23,"row":4,"colspan":23,"rowspan":6},"medium":{"col":15,"row":4,"colspan":15,"rowspan":4},"xlarge":{"col":17,"row":4,"colspan":17,"rowspan":6}}},{"slot":"readout_1","placements":{"tiny":{"col":34,"row":2,"colspan":2,"rowspan":2},"small":{"col":44,"row":2,"colspan":2,"rowspan":2},"medium":{"col":28,"row":2,"colspan":2,"rowspan":2},"xlarge":{"col":32,"row":2,"colspan":2,"rowspan":2}},"alternatives":[{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"readout_2","placements":{"tiny":{"col":32,"row":2,"colspan":2,"rowspan":2},"small":{"col":42,"row":2,"colspan":2,"rowspan":2},"medium":{"col":26,"row":2,"colspan":2,"rowspan":2},"xlarge":{"col":30,"row":2,"colspan":2,"rowspan":2}},"alternatives":[{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"spool_env_rl","placements":{"tiny":{"col":28,"row":2,"colspan":4,"rowspan":2},"small":{"col":38,"row":2,"colspan":4,"rowspan":2},"medium":{"col":22,"row":2,"colspan":4,"rowspan":2},"xlarge":{"col":26,"row":2,"colspan":4,"rowspan":2}},"alternatives":[{"cells":[{"candidates":["ams"],"at":[0,0,4,2]}]},{"cells":[{"candidates":"ENV_FIL","at":[2,0,2,2]},{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]}],"disabled":{"tiny":["tips"],"small":["tips"],"medium":["tips"],"xlarge":["tips"]},"gaps":{"tiny":[[8,0,20,4]],"small":[[8,0,30,4]],"medium":[[6,0,16,4]],"xlarge":[[8,0,18,4]]}},"portrait":{"anchors":[{"id":"printer_image","placements":{"micro":{"col":0,"row":0,"colspan":4,"rowspan":4},"tiny":{"col":0,"row":0,"colspan":4,"rowspan":4},"small":{"col":0,"row":0,"colspan":4,"rowspan":4},"medium":{"col":0,"row":0,"colspan":4,"rowspan":4},"large":{"col":0,"row":0,"colspan":4,"rowspan":4},"xlarge":{"col":0,"row":0,"colspan":4,"rowspan":4},"xxlarge":{"col":0,"row":0,"colspan":6,"rowspan":6},"tiny@8x34":{"col":0,"row":0,"colspan":4,"rowspan":4},"small@10x44":{"col":0,"row":0,"colspan":6,"rowspan":6}}},{"id":"temperature","placements":{"micro":{"col":4,"row":0,"colspan":2,"rowspan":2},"tiny":{"col":4,"row":0,"colspan":2,"rowspan":2},"small":{"col":4,"row":0,"colspan":2,"rowspan":2},"medium":{"col":4,"row":0,"colspan":2,"rowspan":2},"large":{"col":4,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":4,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":6,"row":0,"colspan":2,"rowspan":2},"tiny@8x34":{"col":4,"row":0,"colspan":2,"rowspan":2},"small@10x44":{"col":6,"row":0,"colspan":2,"rowspan":2}}},{"id":"bed_temperature","placements":{"micro":{"col":4,"row":2,"colspan":2,"rowspan":2},"tiny":{"col":4,"row":2,"colspan":2,"rowspan":2},"small":{"col":4,"row":2,"colspan":2,"rowspan":2},"medium":{"col":4,"row":2,"colspan":2,"rowspan":2},"large":{"col":4,"row":2,"colspan":2,"rowspan":2},"xlarge":{"col":4,"row":2,"colspan":2,"rowspan":2},"xxlarge":{"col":8,"row":0,"colspan":2,"rowspan":2},"tiny@8x34":{"col":4,"row":2,"colspan":2,"rowspan":2},"small@10x44":{"col":6,"row":2,"colspan":2,"rowspan":2}}},{"id":"fan_stack","placements":{"micro":{"col":6,"row":2,"colspan":2,"rowspan":2},"tiny":{"col":6,"row":2,"colspan":2,"rowspan":2},"small":{"col":6,"row":0,"colspan":2,"rowspan":2},"medium":{"col":6,"row":2,"colspan":2,"rowspan":2},"large":{"col":6,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":6,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":10,"row":0,"colspan":2,"rowspan":2},"tiny@8x34":{"col":6,"row":2,"colspan":2,"rowspan":2},"small@10x44":{"col":8,"row":2,"colspan":2,"rowspan":2}}},{"id":"notifications","placements":{"micro":{"col":6,"row":0,"colspan":2,"rowspan":2},"tiny":{"col":6,"row":0,"colspan":2,"rowspan":2},"small":{"col":8,"row":0,"colspan":2,"rowspan":2},"medium":{"col":6,"row":0,"colspan":2,"rowspan":2},"large":{"col":8,"row":0,"colspan":2,"rowspan":2},"xlarge":{"col":8,"row":0,"colspan":2,"rowspan":2},"xxlarge":{"col":12,"row":0,"colspan":2,"rowspan":2},"tiny@8x34":{"col":6,"row":0,"colspan":2,"rowspan":2},"small@10x44":{"col":8,"row":0,"colspan":2,"rowspan":2}}},{"id":"tips","placements":{"micro":{"col":0,"row":4,"colspan":8,"rowspan":2},"small":{"col":0,"row":4,"colspan":10,"rowspan":2},"medium":{"col":0,"row":4,"colspan":8,"rowspan":2},"large":{"col":0,"row":4,"colspan":10,"rowspan":2},"xlarge":{"col":0,"row":4,"colspan":10,"rowspan":2},"xxlarge":{"col":0,"row":12,"colspan":14,"rowspan":2},"tiny@8x34":{"col":0,"row":4,"colspan":8,"rowspan":4},"small@10x44":{"col":0,"row":6,"colspan":10,"rowspan":2}}},{"id":"print_status","config":{"layout_style":"detailed"},"placements":{"micro":{"col":0,"row":6,"colspan":8,"rowspan":4},"tiny":{"col":0,"row":4,"colspan":8,"rowspan":4},"small":{"col":0,"row":6,"colspan":10,"rowspan":4},"medium":{"col":0,"row":6,"colspan":8,"rowspan":4},"large":{"col":0,"row":6,"colspan":10,"rowspan":6},"xlarge":{"col":0,"row":6,"colspan":10,"rowspan":6},"xxlarge":{"col":0,"row":6,"colspan":14,"rowspan":6},"tiny@8x34":{"col":0,"row":8,"colspan":8,"rowspan":6},"small@10x44":{"col":0,"row":8,"colspan":10,"rowspan":6}}},{"id":"temp_graph","placements":{"micro":{"col":0,"row":10,"colspan":4,"rowspan":2},"tiny":{"col":0,"row":8,"colspan":4,"rowspan":2},"medium":{"col":0,"row":10,"colspan":4,"rowspan":2},"large":{"col":0,"row":12,"colspan":10,"rowspan":2},"xlarge":{"col":0,"row":12,"colspan":10,"rowspan":4},"xxlarge":{"col":0,"row":14,"colspan":14,"rowspan":6},"tiny@8x34":{"col":0,"row":14,"colspan":8,"rowspan":8},"small@10x44":{"col":0,"row":14,"colspan":10,"rowspan":8},"xxlarge@14x32":{"col":0,"row":14,"colspan":14,"rowspan":8}}},{"slot":"spool_env","placements":{"micro":{"col":4,"row":10,"colspan":4,"rowspan":2},"tiny":{"col":4,"row":8,"colspan":4,"rowspan":2},"small":{"col":6,"row":2,"colspan":4,"rowspan":2},"medium":{"col":4,"row":10,"colspan":4,"rowspan":2},"large":{"col":6,"row":2,"colspan":4,"rowspan":2},"xlarge":{"col":6,"row":2,"colspan":4,"rowspan":2},"xxlarge":{"col":6,"row":2,"colspan":4,"rowspan":2},"small@10x44":{"col":6,"row":4,"colspan":4,"rowspan":2},"tiny@8x34":{"col":0,"row":28,"colspan":4,"rowspan":2}},"alternatives":[{"cells":[{"candidates":["ams"],"at":[0,0,4,2]}]},{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]},{"candidates":"ENV_FIL","at":[2,0,2,2]}]}]},{"slot":"readout_1","placements":{"xxlarge":{"col":10,"row":2,"colspan":2,"rowspan":2}},"alternatives":[{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"readout_2","placements":{"xxlarge":{"col":12,"row":2,"colspan":2,"rowspan":2}},"alternatives":[{"cells":[{"candidates":"ENV_FIL","at":[0,0,2,2]}]}]},{"slot":"mesh","placements":{"xxlarge":{"col":0,"row":20,"colspan":8,"rowspan":4},"xxlarge@14x32":{"col":0,"row":22,"colspan":8,"rowspan":4},"tiny@8x34":{"col":0,"row":22,"colspan":8,"rowspan":6},"small@10x44":{"col":0,"row":22,"colspan":8,"rowspan":6}},"alternatives":[{"cells":[{"candidates":["bed_mesh_tile"],"at":[0,0,8,6]}]},{"cells":[{"candidates":["bed_mesh_tile"],"at":[0,0,8,4]}]},{"cells":[{"candidates":["bed_mesh_tile"],"at":[0,0,4,4]}]}]}],"disabled":{"micro":[],"tiny":["tips"],"tiny@8x34":[]},"gaps":{"xxlarge":[[6,4,8,2],[8,20,6,4]],"xxlarge@14x32":[[6,4,8,2],[8,22,6,4],[0,26,14,6]],"tiny@8x34":[[4,28,4,2],[0,30,8,4]],"small@10x44":[[8,22,2,6],[0,28,10,16]]}}}};
-function tierFor(s) {
-  const n = Math.min(s.w, s.h);
-  return n <= 272 ? "micro" : n <= 390 ? "tiny" : n <= 460 ? "small" : n <= 550 ? "medium" : n <= 700 ? "large" : n <= 1000 ? "xlarge" : "xxlarge";
-}
-// Capability subjects the table qualifies keys and candidates with. Only what
-// Klipper's object list can answer; anything else counts as off.
-function subjectOn(name) {
-  if (name === "printer_is_enclosed") return gateState("printer_has_chamber") === true;
-  return false;
-}
-// Placement key: "<tier>@<grid>+<subject>", "<tier>+<subject>" (subject on),
-// then "<tier>@<grid>", then "<tier>".
-function pickKey(obj, tier, grid) {
-  if (!obj) return null;
-  for (const want of [true, false]) for (const k of Object.keys(obj)) {
-    const m = k.match(/^([a-z_]+?)(@\d+x\d+)?\+(.+)$/);
-    if (m && m[1] === tier && (want ? m[2] === "@" + grid : !m[2]) && subjectOn(m[3])) return k;
-  }
-  return [`${tier}@${grid}`, tier].find((k) => obj[k]) || null;
-}
-function resolveTemplate(scr) {
-  const ratio = scr.w / scr.h;
-  const variant = ratio < 0.8 ? "portrait" : ratio >= 2.4 ? "ultrawide" : null;
-  const V = variant && DEFAULT_LAYOUT.variants && DEFAULT_LAYOUT.variants[variant];
-  const T = V ? { ...V, candidate_lists: DEFAULT_LAYOUT.candidate_lists } : DEFAULT_LAYOUT;
-  const tier = tierFor(scr), grid = `${scr.cols}x${scr.rows}`;
-  const widgets = [], placed = new Set();
-  const put = (id, r, config) => {
-    if (placed.has(id)) return;
-    placed.add(id);
-    const w = { id, enabled: true, col: r.col, row: r.row, colspan: r.colspan, rowspan: r.rowspan };
-    if (config && Object.keys(config).length) w.config = structuredClone(config);
-    widgets.push(w);
-  };
-  const candList = (cell) => (typeof cell.candidates === "string" ? (T.candidate_lists || {})[cell.candidates] || [] : cell.candidates || []);
-  // A candidate qualifies when its required subjects are on and the printer has
-  // its hardware (known from Klipper's objects; unknown counts as absent).
-  const qualifies = (c) => {
-    const id = typeof c === "string" ? c : c.id;
-    if (placed.has(id) || !CATALOG[id]) return false;
-    if (typeof c === "object" && c.requires && !c.requires.every(subjectOn)) return false;
-    return !CATALOG[id].gate || gateState(CATALOG[id].gate) === true;
-  };
-  for (const a of T.anchors || []) {
-    const k = pickKey(a.placements, tier, grid);
-    if (!k) continue;
-    const r = a.placements[k];
-    if (a.id) { put(a.id, r, a.config); continue; }
-    const alts = a.alternatives || [];
-    const onGrid = (alt) => alt.cells.every((c) => r.col + c.at[0] + c.at[2] <= scr.cols && r.row + c.at[1] + c.at[3] <= scr.rows);
-    let alt = alts.find((x, i) => onGrid(x) && (i === alts.length - 1 || candList(x.cells[0]).some(qualifies)));
-    if (!alt) alt = alts[alts.length - 1];
-    if (!alt) continue;
-    for (const cell of alt.cells) {
-      const c = candList(cell).find(qualifies);
-      if (c) put(typeof c === "string" ? c : c.id, { col: r.col + cell.at[0], row: r.row + cell.at[1], colspan: cell.at[2], rowspan: cell.at[3] }, typeof c === "object" ? c.config : null);
-    }
-  }
-  const dk = pickKey(T.disabled, tier, grid);
-  const off = new Set(dk ? T.disabled[dk] : []);
-  const out = widgets.filter((w) => !off.has(w.id));
-  // Everything else is written as switched off, so HelixScreen doesn't add its
-  // default-on widgets back on page 1.
-  const have = new Set(out.map((w) => w.id));
-  for (const d of Object.values(CATALOG)) if (!have.has(d.id)) out.push({ id: d.id, enabled: false, col: -1, row: -1, colspan: d.dc, rowspan: d.dr });
-  return { widgets: out, tier, variant };
-}
-function newFromTemplate() {
-  const scr = S.screen;
-  if (S.history.length && !confirm(`Replace the layout you are editing with HelixScreen's default for ${scr.key}?`)) return;
-  const t = resolveTemplate(scr);
-  S.pages = [{ id: "main", widgets: t.widgets }];
-  S.mainPage = 0; S.nextPageId = 1; S.page = 0; S.sel = null; S.history = []; S.loaded = true;
-  $("btnUndo").disabled = true;
-  clearMsgs();
-  msg(`New layout from HelixScreen's default for ${scr.key} (${t.tier}${t.variant ? ", " + t.variant : ""}, grid ${scr.cols}x${scr.rows}). ` +
-    (S.objects ? "Hardware widgets follow the selected printer." : "Widgets that need particular hardware are left out; use Read from printer first to include the printer's hardware."), "ok");
-  validateAll(true);
-  render();
 }
 
 // ---------------------------------------------------------------------------
@@ -1211,7 +1151,6 @@ $("btnOpen").onclick = () => $("fileIn").click();
 $("fileIn").onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ""; };
 $("btnExport").onclick = exportFile;
 $("btnApply").onclick = applyOnPrinter;
-$("btnTemplate").onclick = newFromTemplate;
 $("btnSsh").onclick = () => { renderCopyHelp(); $("dlgSsh").showModal(); };
 $("btnSshClose").onclick = () => $("dlgSsh").close();
 $("btnScan").onclick = () => { $("scanNet").value = load("hle.scanNet", "") || guessSubnet(); $("dlgScan").showModal(); };

@@ -13,12 +13,11 @@ Tested with HelixScreen 1.2.0-alpha.1 on a FLSUN T1 Pro (480x272): read, edit, e
 
 1. Put `index.html` on any static web server on your network, or open it from disk. Optionally add a `printers.json` next to it (see below).
 2. **Find printers…** scans the subnet for Moonraker and reads each printer's HelixScreen setup. That covers the model, screen size, where `settings.json` lives, and whether Moonraker can stop and start HelixScreen. Add the ones you want. **Detect** in Printers… refreshes a single printer.
-3. **New from template** starts from HelixScreen's own default layout (`assets/config/default_layout.json`) for the screen size picked next to it. Widgets that need particular hardware are only included after **Read from printer**, using that printer's hardware.
-4. **Read from printer** loads the layout the printer's HelixScreen publishes to Moonraker (`helix-screen` / `home_layout` in the database). HelixScreen publishes it once the layout has been edited on the printer. If Moonraker can see `settings.json` (set "Config path" under Printers…), the whole file is loaded instead.
-5. **Open settings.json…** loads the printer's real config file, for printers where Moonraker can't see it. Exporting needs it, because the page writes the whole file back with only the home layout changed. If you already started editing a layout read from Moonraker, you can keep those edits and just attach the file.
-6. Edit: drag tiles, drag the corner to resize, add widgets from the list, add pages, set the main page. Tiles show HelixScreen's own icons and turn red when HelixScreen would move or shrink them.
-7. **Apply on printer** is available when Moonraker can see `settings.json` and HelixScreen is in its service list. It re-reads the file after stopping HelixScreen, so other settings changed in the meantime are kept, and it confirms the result from the layout HelixScreen publishes after starting.
-8. Otherwise, **Export settings.json** downloads the file. **SSH instructions** (top right) shows the ssh commands for the selected printer, in this order:
+3. **Read from printer** loads the layout the printer's HelixScreen publishes to Moonraker (`helix-screen` / `home_layout` in the database). HelixScreen publishes it once the layout has been edited on the printer. If Moonraker can see `settings.json` (set "Config path" under Printers…), the whole file is loaded instead.
+4. **Open settings.json…** loads the printer's real config file, for printers where Moonraker can't see it. Exporting needs it, because the page writes the whole file back with only the home layout changed. If you already started editing a layout read from Moonraker, you can keep those edits and just attach the file.
+5. Edit the Home screen (HelixScreen's other screens have fixed layouts): drag tiles, drag the corner to resize, add widgets from the list, add pages, set the main page. Tiles show HelixScreen's own icons and turn red when HelixScreen would move or shrink them.
+6. **Apply on printer** is available when Moonraker can see `settings.json` and HelixScreen is in its service list. It re-reads the file after stopping HelixScreen, so other settings changed in the meantime are kept, and it confirms the result from the layout HelixScreen publishes after starting.
+7. Otherwise, **Export settings.json** downloads the file. **SSH instructions** (top right) shows the ssh commands for the selected printer, in this order:
    1. Stop HelixScreen and back up the old file.
    2. Copy the new file.
    3. Start HelixScreen.
