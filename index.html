@@ -17,7 +17,11 @@ header { padding: 8px 16px; background: var(--panel); border-bottom: 1px solid v
 header .hrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 2px 0; }
 header .spacer { flex: 1; }
 header h1 { font-size: 16px; margin: 0 8px 0 0; }
-#msgs { max-width: 900px; margin: 8px auto 0; }
+footer { display: flex; gap: 10px; align-items: flex-start; padding: 6px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+footer[hidden] { display: none; }
+#msgs { flex: 1; max-height: 92px; overflow-y: auto; }
+#msgs .msg { margin: 2px 0; padding: 4px 8px; }
+#btnClearMsgs { padding: 2px 8px; }
 button, select, input, textarea { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
 button { padding: 5px 10px; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); }
@@ -37,7 +41,8 @@ h2:first-child { margin-top: 0; }
 .msg.bad { border-left: 3px solid var(--bad); }
 .msg.warn { border-left: 3px solid var(--warn); }
 .msg.ok { border-left: 3px solid var(--ok); }
-#center { padding: 16px; overflow: auto; }
+#center { padding: 12px 16px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+#panel { flex: none; }
 #pages { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
 #pages button.active { background: #1f4f86; border-color: #2d6bb3; }
 #panel { position: relative; background: #000; border: 2px solid #444; border-radius: 8px; margin: 0 auto 10px; }
@@ -110,13 +115,16 @@ table.plist input, table.plist select { width: 100%; }
     <div id="pages"></div>
     <div id="panel"><div id="navbar"></div><div id="grid"></div></div>
     <div class="small" id="gridInfo" style="text-align:center"></div>
-    <div id="msgs"></div>
   </section>
   <aside class="right">
     <h2>Selected widget</h2>
     <div id="inspector" class="small">Click a widget.</div>
   </aside>
 </main>
+<footer id="footer" hidden>
+  <div id="msgs"></div>
+  <button id="btnClearMsgs" title="Clear messages">✕</button>
+</footer>
 
 <dialog id="dlgSsh">
   <h3 style="margin-top:0">Copy to the printer over ssh</h3>
@@ -339,8 +347,19 @@ const S = {
 
 const $ = (id) => document.getElementById(id);
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
-function msg(text, kind = "") { const d = document.createElement("div"); d.className = "msg " + kind; d.textContent = text; $("msgs").prepend(d); while ($("msgs").children.length > 6) $("msgs").lastChild.remove(); }
-function clearMsgs() { $("msgs").innerHTML = ""; }
+// Messages live in the footer; showing or hiding it changes the space the preview scales into.
+function setFooter(show) {
+  if ($("footer").hidden === !show) return;
+  $("footer").hidden = !show;
+  if (S.pages.length) renderGrid();
+}
+function msg(text, kind = "") {
+  const d = document.createElement("div"); d.className = "msg " + kind; d.textContent = text;
+  $("msgs").prepend(d);
+  while ($("msgs").children.length > 6) $("msgs").lastChild.remove();
+  setFooter(true);
+}
+function clearMsgs() { $("msgs").innerHTML = ""; setFooter(false); }
 
 function snapshot() { return JSON.stringify({ pages: S.pages, mainPage: S.mainPage, nextPageId: S.nextPageId, page: S.page }); }
 function pushHistory() { S.history.push(snapshot()); if (S.history.length > 100) S.history.shift(); $("btnUndo").disabled = false; }
@@ -526,7 +545,11 @@ function renderPages() {
 
 function renderGrid() {
   const g = S.screen;
-  const zoom = Math.max(1, Math.min(3, Math.floor((($("center").clientWidth || 800) - 40) / g.w * 4) / 4));
+  // Scale the panel to the space left in the middle column (both axes).
+  const c = $("center");
+  const availW = (c.clientWidth || 800) - 36;
+  const availH = (c.clientHeight || 600) - 24 - $("pages").offsetHeight - 10 - $("gridInfo").offsetHeight - 14;
+  const zoom = Math.max(0.5, Math.min(availW / g.w, availH / g.h));
   const panel = $("panel"), grid = $("grid");
   panel.style.width = g.w * zoom + 4 + "px"; panel.style.height = g.h * zoom + 4 + "px";
   // HelixScreen's navigation bar: left in landscape, along the bottom in portrait.
@@ -1174,6 +1197,7 @@ document.addEventListener("keydown", (e) => {
   else if ((e.key === "Delete" || e.key === "Backspace") && S.sel) { e.preventDefault(); removeWidget(S.sel); }
 });
 window.addEventListener("resize", () => renderGrid());
+$("btnClearMsgs").onclick = clearMsgs;
 
 async function init() {
   try {
