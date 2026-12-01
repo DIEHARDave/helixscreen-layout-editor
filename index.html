@@ -29,10 +29,11 @@ button:disabled { opacity: .45; cursor: default; }
 button.primary { background: #1f4f86; border-color: #2d6bb3; }
 select, input { padding: 4px 6px; }
 input[type=number] { width: 60px; }
-main { display: grid; grid-template-columns: 250px 1fr 300px; flex: 1; min-height: 0; }
-aside { background: var(--panel); padding: 12px; overflow-y: auto; }
-aside.left { border-right: 1px solid var(--line); }
-aside.right { border-left: 1px solid var(--line); }
+main { display: grid; grid-template-columns: 290px 1fr; flex: 1; min-height: 0; }
+aside { background: var(--panel); }
+aside.left { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+aside .side-add { flex: 1 1 50%; min-height: 120px; overflow-y: auto; padding: 12px; }
+aside .side-sel { flex: 0 1 auto; max-height: 50%; overflow-y: auto; padding: 12px; border-top: 1px solid var(--line); }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin: 14px 0 6px; }
 h2:first-child { margin-top: 0; }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
@@ -107,19 +108,21 @@ table.plist input, table.plist select { width: 100%; }
 </header>
 <main>
   <aside class="left">
-    <h2>Add widgets <span class="small">(to this page)</span></h2>
-    <input id="palFilter" placeholder="Filter…" style="width:100%;margin-bottom:6px">
-    <div id="palette"></div>
+    <div class="side-add">
+      <h2>Add widgets <span class="small">(to this page)</span></h2>
+      <input id="palFilter" placeholder="Filter…" style="width:100%;margin-bottom:6px">
+      <div id="palette"></div>
+    </div>
+    <div class="side-sel">
+      <h2>Selected widget</h2>
+      <div id="inspector" class="small">Click a widget.</div>
+    </div>
   </aside>
   <section id="center">
     <div id="pages"></div>
     <div id="panel"><div id="navbar"></div><div id="grid"></div></div>
     <div class="small" id="gridInfo" style="text-align:center"></div>
   </section>
-  <aside class="right">
-    <h2>Selected widget</h2>
-    <div id="inspector" class="small">Click a widget.</div>
-  </aside>
 </main>
 <footer id="footer" hidden>
   <div id="msgs"></div>
