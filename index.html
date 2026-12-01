@@ -16,6 +16,7 @@ body { display: flex; flex-direction: column; height: 100vh; }
 header { padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
 header .hrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 2px 0; }
 header .spacer { flex: 1; }
+#screenSel { max-width: 300px; }
 header h1 { font-size: 16px; margin: 0 8px 0 0; }
 footer { display: flex; gap: 10px; align-items: flex-start; padding: 6px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 footer[hidden] { display: none; }
@@ -91,17 +92,15 @@ table.plist input, table.plist select { width: 100%; }
   <div class="hrow">
     <h1>HelixScreen Layout Editor</h1>
     <select id="printerSel" title="Printer"></select>
+    <select id="screenSel" title="Screen size"></select>
     <button id="btnConnect" class="primary">Read from printer</button>
     <button id="btnApply" class="primary" disabled>Apply on printer</button>
     <span class="spacer"></span>
     <button id="btnUndo" disabled title="Ctrl+Z">Undo</button>
-    <button id="btnPrinters">Printers…</button>
-    <button id="btnSsh" title="Copy settings.json to the printer by hand over ssh">SSH instructions</button>
-  </div>
-  <div class="hrow">
-    <select id="screenSel" title="Screen size"></select>
     <button id="btnOpen">Open settings.json…</button><input type="file" id="fileIn" accept=".json,application/json" hidden>
     <button id="btnExport" disabled>Export settings.json</button>
+    <button id="btnPrinters">Printers…</button>
+    <button id="btnSsh" title="Copy settings.json to the printer by hand over ssh">SSH instructions</button>
     <span id="srcInfo" hidden></span>
   </div>
 </header>
