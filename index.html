@@ -91,12 +91,11 @@ table.plist input, table.plist select { width: 100%; }
   <div class="hrow">
     <h1>HelixScreen Layout Editor</h1>
     <select id="printerSel" title="Printer"></select>
-    <button id="btnScan">Find printers…</button>
-    <button id="btnPrinters">Printers…</button>
     <button id="btnConnect" class="primary">Read from printer</button>
     <button id="btnApply" class="primary" disabled>Apply on printer</button>
     <span class="spacer"></span>
     <button id="btnUndo" disabled title="Ctrl+Z">Undo</button>
+    <button id="btnPrinters">Printers…</button>
     <button id="btnSsh" title="Copy settings.json to the printer by hand over ssh">SSH instructions</button>
   </div>
   <div class="hrow">
@@ -150,7 +149,7 @@ table.plist input, table.plist select { width: 100%; }
     <colgroup><col style="width:13%"><col style="width:14%"><col style="width:8%"><col style="width:10%"><col style="width:12%"><col style="width:20%"><col style="width:12%"><col style="width:4%"><col style="width:7%"></colgroup>
     <thead><tr><th>Name</th><th>Moonraker URL</th><th>Screen</th><th>Platform</th><th>SSH user@host</th><th>settings.json path</th><th>Config path</th><th title="Moonraker can stop and start HelixScreen">Service</th><th></th></tr></thead><tbody id="plistBody"></tbody></table></div>
   <div class="row" style="justify-content:space-between;margin-top:10px">
-    <button id="btnAddPrinter">Add printer</button>
+    <span><button id="btnScan" class="primary">Find printers…</button> <button id="btnAddPrinter">Add printer</button></span>
     <span><button id="btnResetPrinters">Reset to defaults</button> <button id="btnClosePrinters" class="primary">Done</button></span>
   </div>
 </dialog>
@@ -1187,7 +1186,7 @@ $("btnScanAddAll").onclick = () => {
     if (!(it.pr && it.pr.helix) || fps.has(it.pr.fp)) continue;
     fps.add(it.pr.fp); if (!known.has(it.url)) addPrinter(it.pr);
   } renderScan(new Set(printers.map((p) => p.url.replace(/\/$/, "")))); };
-$("btnScanClose").onclick = () => { $("dlgScan").close(); fillPrinterSel(); selectPrinter(Math.min(printerIdx, printers.length - 1)); };
+$("btnScanClose").onclick = () => { $("dlgScan").close(); fillPrinterSel(); selectPrinter(Math.min(printerIdx, printers.length - 1)); if ($("dlgPrinters").open) renderPrinterTable(); };
 $("btnUndo").onclick = undo;
 $("palFilter").oninput = renderPalette;
 $("btnPrinters").onclick = () => { renderPrinterTable(); $("dlgPrinters").showModal(); };
