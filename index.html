@@ -346,9 +346,64 @@ function platformCmds(pr) {
   const any = (verb) => (init ? `${init} ${verb}` : `systemctl ${verb} helixscreen 2>/dev/null || for f in /etc/init.d/*helixscreen*; do $f ${verb}; done`);
   return { name: p.name, stop: any("stop") + "; sleep 2", start: any("start") };
 }
-function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function store(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  if (k === "hle.printers") wsWrite(v);  // the shared list follows every change here
+}
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-let printers = load("hle.printers", null) || structuredClone(DEFAULT_PRINTERS);
+// --- Workshop printers -----------------------------------------------
+// One printer list for the online tools on this site (HelixScreen Layout
+// Editor, Printer Plugins Manager, PrintWarden Lite), kept in this browser:
+// localStorage "workshop.printers" = [{name, url}], url = the printer's
+// Moonraker. A printer added, renamed or removed in one tool is the same in
+// the others; each tool keeps its own extra settings per printer, matched by
+// url. The first time, the tools' own older lists are merged into it.
+const WS_KEY = "workshop.printers";
+function wsNorm(u) {
+  try { const x = new URL(u); return `${x.protocol}//${x.hostname}:${x.port || (x.protocol === "https:" ? "443" : "80")}`; }
+  catch (e) { return String(u || "").trim().replace(/\/+$/, ""); }
+}
+function wsRead() {
+  try { const v = JSON.parse(localStorage.getItem(WS_KEY)); return Array.isArray(v) ? v.filter((p) => p && typeof p.url === "string" && p.url) : null; }
+  catch (e) { return null; }
+}
+// Writes the list; an entry without a name keeps the name already saved for its url.
+function wsWrite(list) {
+  const old = new Map((wsRead() || []).map((p) => [p.url, p.name]));
+  const seen = new Set(), out = [];
+  for (const p of list || []) {
+    const url = wsNorm(p.url);
+    if (!/^https?:\/\/[^/:]+:\d+$/.test(url) || seen.has(url)) continue;  // half-typed addresses stay out
+    seen.add(url);
+    out.push({ name: (p.name || "").trim() || old.get(url) || "", url });
+  }
+  const text = JSON.stringify(out);
+  try { if (localStorage.getItem(WS_KEY) !== text) localStorage.setItem(WS_KEY, text); } catch (e) {}
+  return out;
+}
+// The shared list; the first time, made from the tools' own older lists.
+function wsShared() {
+  const cur = wsRead();
+  if (cur) return cur;
+  const get = (k) => { try { const v = JSON.parse(localStorage.getItem(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const all = [...get("hle.printers"), ...get("hpm.printers"),
+    ...get("printermonitor.printers").filter((p) => p && p.host).map((p) => ({ name: p.name, url: `http://${p.host}:7125` }))]
+    .filter((p) => p && typeof p.url === "string" && /^https?:\/\/[^/]+/.test(p.url));
+  return all.length ? wsWrite(all) : [];
+}
+// Another tab changed the list.
+function wsOnChange(cb) { window.addEventListener("storage", (e) => { if (e.key === WS_KEY) cb(wsRead() || []); }); }
+
+// The shared list, with this editor's own settings per printer (screen, ssh, paths), matched by url.
+function hleMerge(shared) {
+  const own = load("hle.printers", []) || [];
+  return shared.map((sp) => {
+    const o = own.find((x) => x && wsNorm(x.url) === sp.url) || {};
+    return { screen: "", platform: "generic_init", ssh: "", path: "", cfgPath: "", ...o, name: sp.name || o.name || "", url: sp.url };
+  });
+}
+const sharedAtStart = wsShared();
+let printers = sharedAtStart.length ? hleMerge(sharedAtStart) : (load("hle.printers", null) || structuredClone(DEFAULT_PRINTERS));
 let printerIdx = Math.min(load("hle.printerIdx", 0), printers.length - 1);
 
 // ---------------------------------------------------------------------------
@@ -1214,7 +1269,7 @@ $("btnUndo").onclick = undo;
 $("palFilter").oninput = renderPalette;
 $("btnPrinters").onclick = () => { renderPrinterTable(); $("dlgPrinters").showModal(); };
 $("btnAddPrinter").onclick = () => { printers.push({ name: "New printer", url: "http://", screen: "480x272", platform: "generic_init", ssh: "", path: "", cfgPath: "" }); store("hle.printers", printers); renderPrinterTable(); };
-$("btnResetPrinters").onclick = () => { if (confirm("Replace the printer list with the defaults?")) { printers = structuredClone(DEFAULT_PRINTERS); store("hle.printers", printers); renderPrinterTable(); } };
+$("btnResetPrinters").onclick = () => { if (confirm("Replace the printer list with the defaults?\n\nThe list is shared with the other tools on this site (Printer Plugins Manager, PrintWarden Lite).")) { printers = structuredClone(DEFAULT_PRINTERS); store("hle.printers", printers); renderPrinterTable(); } };
 $("btnClosePrinters").onclick = () => { $("dlgPrinters").close(); printerIdx = Math.min(printerIdx, Math.max(0, printers.length - 1)); fillPrinterSel(); selectPrinter(printerIdx); };
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea, select")) return;
@@ -1223,6 +1278,14 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("resize", () => renderGrid());
 $("btnClearMsgs").onclick = clearMsgs;
+// Another tool or tab changed the shared printer list: take it, keeping the selected printer.
+wsOnChange((list) => {
+  const cur = printers[printerIdx] && wsNorm(printers[printerIdx].url);
+  printers = hleMerge(list);
+  printerIdx = Math.max(0, printers.findIndex((p) => p.url === cur));
+  fillPrinterSel();
+  if ($("dlgPrinters").open) renderPrinterTable();
+});
 
 async function init() {
   if (location.protocol === "https:") {
@@ -1235,7 +1298,19 @@ async function init() {
       const list = await r.json();
       if (Array.isArray(list) && list.length) {
         DEFAULT_PRINTERS = list;
-        if (!load("hle.printers", null)) { printers = structuredClone(list); printerIdx = Math.min(printerIdx, printers.length - 1); }
+        if (!load("hle.printers", null) && !(wsRead() || []).length) { printers = structuredClone(list); printerIdx = Math.min(printerIdx, printers.length - 1); }
+        else {
+          // Shared printers this editor has no settings for yet: take screen, platform, ssh and paths
+          // from printers.json when it knows the printer (name and url stay the shared ones).
+          const own = load("hle.printers", []) || [];
+          printers = printers.map((p) => {
+            if (own.some((o) => o && wsNorm(o.url) === p.url)) return p;
+            const d = list.find((x) => x && wsNorm(x.url) === p.url);
+            if (!d) return p;
+            const { name, url, ...extra } = d;
+            return { ...p, ...extra };
+          });
+        }
       }
     }
   } catch (e) { /* no printers.json: keep the built-in templates */ }
