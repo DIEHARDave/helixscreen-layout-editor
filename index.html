@@ -1265,7 +1265,9 @@ function renderPlugins() {
   for (const k of rows()) {
     const tr = document.createElement("tr");
     const entry = P.installed && (k.inst || k.kind === "printer") ? entryFor(k.id, k) : null;
-    const inst = k.inst || (k.kind === "printer" && entry ? { version: P.entries[entry].version || "" } : null);
+    // Moonraker says "?" for an entry it can't read: no version then.
+    const ev = entry && P.entries[entry].version, evOk = /^v?\d/.test(ev || "");
+    const inst = k.inst || (k.kind === "printer" && entry ? { version: evOk ? ev : "" } : null);
     let latest = "", tag = null;
     const lp = k.repo && P.latest[k.repo];
     if (lp) { tag = lp.v || null; latest = lp.v ? esc(lp.v) : lp.e ? `<span class="small" title="${esc(lp.e)}">unavailable</span>` : "…"; }
