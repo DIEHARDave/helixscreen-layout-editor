@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HelixScreen Layout Editor</title>
+<script>/* Inside Printer Tools (?embed): its top bar has the logo, footer and shared buttons. */ if (/[?&]embed(=|&|$)/.test(location.search)) document.documentElement.classList.add("embed");</script>
+
 <style>
 :root {
   --bg: #14161a; --panel: #1d2026; --panel2: #252932; --line: #343a46;
@@ -88,6 +90,7 @@ a.btnlink { color: var(--text); text-decoration: none; padding: 5px 10px; border
 a.btnlink:hover { border-color: var(--accent); }
 #httpsNote { padding: 6px 16px; background: var(--panel2); border-bottom: 1px solid var(--line); border-left: 3px solid var(--warn); font-size: 13px; }
 #httpsNote[hidden] { display: none; }
+.embed .ws-home, .embed .ws-strip { display: none !important; }
 .ws-home { display: block; flex: none; line-height: 0; border-radius: 4px; overflow: hidden; }
 .ws-home img { display: block; }
 .ws-home:hover { outline: 1px solid #4ea1ff; }
@@ -1288,6 +1291,8 @@ wsOnChange((list) => {
 });
 
 async function init() {
+  // Inside Printer Tools the shared list is edited in its top bar; this dialog keeps the editor's own details.
+  if (document.documentElement.classList.contains("embed")) { $("btnPrinters").textContent = "Printer details…"; $("btnPrinters").title = "Screen size, platform and paths per printer (the printers themselves are under Printers… in the top bar)"; }
   if (location.protocol === "https:") {
     $("httpsNote").hidden = false;
     $("httpsNote").innerHTML = `This page runs over HTTPS, so it reaches printers only in <b>Chrome or Edge 142 or newer</b>: allow <b>local network access</b> when the browser asks. Each printer's <code>moonraker.conf</code> also needs <code>${esc(location.origin)}</code> under <code>[authorization] cors_domains</code>. Other browsers: <a href="index.html" download="helixscreen-layout-editor.html" style="color:var(--accent)">download this page</a> and open it from a web server on your own network.`;
