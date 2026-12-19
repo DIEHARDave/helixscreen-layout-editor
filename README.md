@@ -1,6 +1,6 @@
 # HelixScreen Layout Editor
 
-A single static web page for arranging [HelixScreen](https://github.com/prestonbrown/helixscreen)'s home-screen widgets on your computer, then copying the result to the printer.
+A single static web page for arranging [HelixScreen](https://github.com/prestonbrown/helixscreen)'s home-screen widgets on your computer, then copying the result to the printer. It also [installs HelixScreen plugins](#install-plugins) from GitHub releases.
 
 Nothing is installed on the printer. The page talks to Moonraker over HTTP:
 
@@ -25,6 +25,22 @@ Tested with HelixScreen 1.2.0-alpha.1 on a FLSUN T1 Pro (480x272): read, edit, e
 **HelixScreen must be stopped before a new file is copied in** (Apply on printer does this for you). It reads `settings.json` only at startup and writes the whole file back whenever it saves anything. A file copied in while it runs gets overwritten.
 
 The commands use `cat` over ssh rather than scp, so they also work on printers without an sftp server. They are written for a POSIX shell (Git Bash, macOS, Linux).
+
+## Install plugins
+
+The **Plugins** button at the top switches to the plugin installer: HelixScreen plugins from [Helix Plugins Manager's catalog](https://github.com/DIEHARDave/helix-plugin-manager/blob/main/catalog.json), installed on the selected printer without SSH.
+
+1. Pick the printer and press **Read plugins**. The list shows each plugin, the version on the printer and the latest GitHub release.
+2. **Install** (or **Update to vX**) downloads the plugin's folder from that release in the browser, shows its size and the permissions its `manifest.json` asks for, and writes it into `config/helixscreen/plugins/<id>` through Moonraker. Every file is downloaded before the first write, `manifest.json` is written last, and files the new version no longer has are deleted. A plugin over HelixScreen's sync limits (128 files, 8 MB, 4 MB a file) is refused.
+3. On the printer's screen, open **Settings > Plugins**, turn the plugin on and allow what it asks for. HelixScreen never turns a new plugin on by itself.
+
+Start with **Helix Plugins Manager**. Once it is on, its Get Plugins tab installs and updates the rest from the screen, printer plugins included.
+
+- Printer plugins (Klipper/Moonraker side, such as LaneTag for Klipper) are listed but not installed from here: they need the printer's own plugin system. Install them from the manager's Get Plugins tab.
+- A plugin that already updates another way is left alone: a git clone with a Moonraker update manager entry, or a Snapmaker U1 update script. The row says where it updates.
+- A plugin installed from this page is recorded like one installed from the manager's Get Plugins tab (Moonraker database `helix_plugin_manager` / `installed`), so **Remove** is offered in both places.
+- The page asks GitHub's API for each latest release, without a login. GitHub allows 60 such requests an hour per network.
+- The page must be served over plain `http://` (or opened from disk): a browser blocks an `https://` page from talking to a printer's `http://` Moonraker.
 
 ## Printers
 
