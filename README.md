@@ -28,7 +28,7 @@ The commands use `cat` over ssh rather than scp, so they also work on printers w
 
 ## Install plugins
 
-**Plugins ↗** in the toolbar opens [Helix Plugins Manager (web)](https://github.com/DIEHARDave/helix-plugin-manager/tree/main/web), a separate page that installs and updates HelixScreen plugins on a printer without SSH. It expects to sit next to this page as `../helix-plugins/`, as it does on [projects.die-hard.net/tools](https://projects.die-hard.net/tools).
+**Plugins ↗** in the toolbar opens [Printer Plugins Manager](https://github.com/DIEHARDave/helix-plugin-manager/tree/main/web), a separate page that installs and updates HelixScreen and printer plugins without SSH. It expects to sit next to this page as `../printer-plugins/`, as it does on [projects.die-hard.net/tools](https://projects.die-hard.net/tools).
 
 ## Over HTTPS
 
