@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HelixScreen Layout Editor</title>
-<script>/* Inside Printer Tools (?embed): its top bar has the logo, footer and shared buttons. */ if (/[?&]embed(=|&|$)/.test(location.search)) document.documentElement.classList.add("embed");</script>
+<script>/* Inside Pegboard (?embed): its top bar has the logo, footer and shared buttons. */ if (/[?&]embed(=|&|$)/.test(location.search)) document.documentElement.classList.add("embed");</script>
 
 <style>
 :root {
@@ -1291,7 +1291,7 @@ wsOnChange((list) => {
 });
 
 async function init() {
-  // Inside Printer Tools the shared list is edited in its top bar; this dialog keeps the editor's own details.
+  // Inside Pegboard the shared list is edited in its top bar; this dialog keeps the editor's own details.
   if (document.documentElement.classList.contains("embed")) { $("btnPrinters").textContent = "Printer details…"; $("btnPrinters").title = "Screen size, platform and paths per printer (the printers themselves are under Printers… in the top bar)"; }
   if (location.protocol === "https:") {
     $("httpsNote").hidden = false;
