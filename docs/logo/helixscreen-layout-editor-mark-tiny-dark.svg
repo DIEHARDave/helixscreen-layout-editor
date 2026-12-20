@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="42 40 320 320" width="320" height="320">
+<title>HelixScreen Layout Editor</title>
+<g id="layout-editor-mark">
+<rect id="bezel" x="52" y="84" width="296" height="230" rx="22" fill="#3a4e63" stroke="#7590ad" stroke-width="17"/>
+<rect id="display" x="70" y="102" width="260" height="194" rx="8" fill="#12202e" stroke="#1b2632" stroke-width="8.5"/>
+<rect x="84" y="116" width="104" height="76" rx="8" fill="#5a7189"/>
+<rect x="84" y="202" width="70" height="80" rx="8" fill="#5a7189"/>
+<rect x="196" y="214" width="158" height="96" rx="10" fill="#000" opacity="0.35"/>
+<rect id="widget" x="186" y="200" width="158" height="96" rx="10" fill="#22b8a0" stroke="#1b2632" stroke-width="13.6"/>
+<path id="cursor" d="M296 252L296 327L314.75 309.5L328.5 339.5L343.5 332L329.75 303.25L354.75 303.25Z" fill="#ffffff" stroke="#1b2632" stroke-width="10.2" stroke-linejoin="round"/>
+</g>
+</svg>
