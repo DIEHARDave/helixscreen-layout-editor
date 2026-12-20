@@ -320,14 +320,54 @@ const WIDGET_ICON = {"printer_image":"rotate_3d","print_status":"printer_3d","sh
 function glyph(cp) { return cp ? String.fromCodePoint(parseInt(cp, 16)) : ""; }
 function iconFor(w) {
   const cfgIcon = w && w.config && typeof w.config.icon === "string" ? w.config.icon : "";
-  const id = typeof w === "string" ? w : w.id;
+  const id = typeof w === "string" ? w : w.id, base = id.split(":")[0];
+  if (!cfgIcon && PLUGIN_ICON[base]) return `<img src="${PLUGIN_ICON[base]}" alt="" style="width:1em;height:1em;object-fit:contain;vertical-align:middle">`;
+  if (!cfgIcon && PLUGIN_DEFS[base]) return glyph(PLUGIN_DEFS[base].glyph);
   return glyph(ICON_CP[cfgIcon] || ICON_CP[WIDGET_ICON[id.split(":")[0]]] || ICON_CP.puzzle || "");
 }
 
-// Unknown ids (plugin widgets): 2x2 default, whole-cell steps.
+// Plugin widgets, from the manifests of the HelixScreen plugins installed on
+// the printer read last (config/helixscreen/plugins/<id>/manifest.json):
+// name, size (manifest cells, here as tracks), limits and icon.
+const PLUGIN_DIR = "helixscreen/plugins";
+let PLUGIN_DEFS = {}, PLUGIN_ICON = {};
+async function loadPluginWidgets(pr) {
+  for (const u of Object.values(PLUGIN_ICON)) URL.revokeObjectURL(u);
+  PLUGIN_DEFS = {}; PLUGIN_ICON = {};
+  let dirs = [];
+  try { dirs = ((await (await mr(pr, "/server/files/directory?path=" + encodeURIComponent("config/" + PLUGIN_DIR) + "&extended=false")).json()).result.dirs || []).map((d) => d.dirname); }
+  catch (e) { return 0; }  // no plugins folder: no plugins
+  let n = 0;
+  await Promise.all(dirs.map(async (dir) => {
+    let m;
+    try { m = await (await mr(pr, `/server/files/config/${PLUGIN_DIR}/${encodeURIComponent(dir)}/manifest.json`)).json(); } catch (e) { return; }
+    for (const w of Array.isArray(m.widgets) ? m.widgets : []) {
+      if (!w || typeof w.id !== "string") continue;
+      const int = (v, d) => (Number.isInteger(v) && v > 0 ? v : d);
+      // Manifests count whole cells; this editor counts tracks (half-cells).
+      const dc = 2 * int(w.colspan, 1), dr = 2 * int(w.rowspan, 1);
+      const ic = (m.icons || {})[w.icon] || {};
+      PLUGIN_DEFS[w.id] = { id: w.id, name: w.name || w.id, plugin: m.name || dir, desc: w.description || "", en: false,
+        dc, dr, minc: 2 * int(w.min_colspan, 1), minr: 2 * int(w.min_rowspan, 1),
+        maxc: Math.max(dc, 2 * int(w.max_colspan, 32)), maxr: Math.max(dr, 2 * int(w.max_rowspan, 32)),
+        stepc: 2, stepr: 2, gate: "", screen: false, multi: false, build: false,
+        glyph: ICON_CP[ic.fallback] || ICON_CP[w.icon] || ICON_CP.puzzle_outline };
+      n++;
+      if (typeof ic.src === "string" && !ic.src.includes("..")) {
+        try {
+          const r = await mr(pr, `/server/files/config/${PLUGIN_DIR}/${dir}/${ic.src}`.split("/").map((x, i) => (i < 4 ? x : encodeURIComponent(x))).join("/"));
+          PLUGIN_ICON[w.id] = URL.createObjectURL(await r.blob());
+        } catch (e) {}  // the fallback glyph then
+      }
+    }
+  }));
+  return n;
+}
+
+// Unknown ids (plugin widgets not installed on the printer read): 2x2 default, whole-cell steps.
 function def(id) {
   const base = id.split(":")[0];
-  return CATALOG[base] || { id: base, name: base + " (unknown/plugin)", en: false, dc: 2, dr: 2,
+  return CATALOG[base] || PLUGIN_DEFS[base] || { id: base, name: base + " (unknown/plugin)", en: false, dc: 2, dr: 2,
     minc: 2, minr: 2, maxc: 64, maxr: 64, stepc: 2, stepr: 2, gate: "", screen: false, multi: false, build: false, unknown: true };
 }
 function displayName(id) {
@@ -756,7 +796,7 @@ function makeTile(w, p) {
   el.innerHTML = `<div class="ic" style="font-size:${icSize}px">${iconFor(w)}</div>` +
     (showName ? `<div class="nm">${esc(displayName(w.id))}</div>` : "") +
     `<div class="sz">${w.colspan}x${w.rowspan}</div><div class="handle"></div>`;
-  el.title = [displayName(w.id), w.id, pr.join("; "), gs === false ? "Printer may not have the hardware for this widget (HelixScreen shows it dimmed)." : "", d.screen ? "Screen-scoped widget." : ""].filter(Boolean).join("\n");
+  el.title = [displayName(w.id), w.id, d.plugin ? `From the ${d.plugin} plugin` + (d.desc ? ": " + d.desc : "") : "", pr.join("; "), gs === false ? "Printer may not have the hardware for this widget (HelixScreen shows it dimmed)." : "", d.screen ? "Screen-scoped widget." : ""].filter(Boolean).join("\n");
   tileStyle(el, w);
   el.addEventListener("pointerdown", (e) => startDrag(e, w, el, e.target.classList.contains("handle")));
   return el;
@@ -847,7 +887,7 @@ function renderPalette() {
   const items = [];
   // Existing but unplaced entries on this page (incl. instances and unknown ids)
   for (const w of p.widgets) if (!isPlaced(w)) items.push({ id: w.id, label: displayName(w.id), existing: true });
-  for (const d of Object.values(CATALOG)) {
+  for (const d of [...Object.values(CATALOG), ...Object.values(PLUGIN_DEFS)]) {
     if (d.multi) items.push({ id: null, base: d.id, label: d.name + " (new)", multi: true });
     else if (!placedIds.has(d.id) && !p.widgets.some((w) => w.id === d.id)) items.push({ id: d.id, label: d.name });
   }
@@ -856,7 +896,7 @@ function renderPalette() {
     if (f && !it.label.toLowerCase().includes(f) && !(it.id || it.base).includes(f)) continue;
     const d = def(it.id || it.base), gs = gateState(d.gate);
     const row = document.createElement("div"); row.className = "pal";
-    const badges = [gs === false ? "no hw?" : "", d.screen ? "screen" : "", d.build ? "build" : ""].filter(Boolean).join(" · ");
+    const badges = [gs === false ? "no hw?" : "", d.screen ? "screen" : "", d.build ? "build" : "", d.plugin ? "plugin" : ""].filter(Boolean).join(" · ");
     row.innerHTML = `<span class="ic">${iconFor(it.id || it.base)}</span><span class="n" title="${esc((it.id || it.base) + (d.gate ? "\nNeeds: " + d.gate : ""))}">${esc(it.label)}</span>${badges ? `<span class="b">${badges}</span>` : ""}`;
     const b = document.createElement("button"); b.textContent = "Add";
     b.onclick = () => placeWidget(it.multi ? nextInstance(it.base) : it.id);
@@ -987,6 +1027,7 @@ async function readFromPrinter() {
       const j = await (await mr(pr, "/printer/objects/list")).json();
       S.objects = new Set(j.result.objects);
     } catch (e) { S.objects = null; msg("Could not read Klipper objects (" + e.message + "); hardware hints are off.", "warn"); }
+    await loadPluginWidgets(pr);
     let doc = null;
     if (pr.cfgPath) {
       try { doc = await (await mr(pr, "/server/files/config/" + pr.cfgPath.split("/").map(encodeURIComponent).join("/"))).json(); }
