@@ -1028,18 +1028,19 @@ async function detectPrinter(url) {
   return pr;
 }
 
-// Subnet scan. A Moonraker that blocks this page's origin still answers a no-cors
-// request, so it shows up as "found, blocked" instead of disappearing.
+// Is Moonraker at ip:port? Only a timeout means nobody is there: a quick
+// failure is often a Moonraker that doesn't allow this page (CORS), which a
+// no-cors request still reaches. (Judging by how long the first try took
+// missed printers on HTTPS, where empty addresses slow the whole scan down.)
 async function probe(ip, port) {
   const url = `http://${ip}:${port}`;
-  const t0 = performance.now();
   try {
-    const r = await fetch(url + "/server/info", { cache: "no-store", signal: AbortSignal.timeout(1500) });
+    const r = await fetch(url + "/server/info", { cache: "no-store", signal: AbortSignal.timeout(2500) });
     if (r.ok) return { url, ok: true };
   } catch (e) {
-    if (e.name === "TimeoutError" || performance.now() - t0 > 1400) return null;
+    if (e.name === "TimeoutError") return null;
   }
-  try { await fetch(url + "/server/info", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(1500) }); return { url, ok: false }; }
+  try { await fetch(url + "/server/info", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(2500) }); return { url, ok: false }; }
   catch (e) { return null; }
 }
 function guessSubnet() {
@@ -1068,7 +1069,7 @@ async function runScan() {
       renderScan(known);
     }
   }
-  await Promise.all(Array.from({ length: 32 }, worker));
+  await Promise.all(Array.from({ length: 16 }, worker));
   $("scanStatus").textContent = `Done: ${scanFound.length} Moonraker found.`;
   $("btnScanGo").disabled = false;
   renderScan(known);
