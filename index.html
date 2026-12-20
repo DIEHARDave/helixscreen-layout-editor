@@ -72,6 +72,8 @@ h2:first-child { margin-top: 0; }
 .pal { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; border-radius: 6px; margin: 2px 0; background: var(--panel2); }
 .pal .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal .b { font-size: 11px; color: var(--warn); margin-left: 4px; }
+.palhead { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin: 10px 2px 2px; }
+.palhead:first-child { margin-top: 2px; }
 .pal button { padding: 1px 8px; font-size: 12px; }
 textarea { width: 100%; padding: 6px; font-family: ui-monospace, monospace; font-size: 12px; }
 pre.cmd { background: #0b0c0e; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; margin: 4px 0; }
@@ -892,15 +894,26 @@ function renderPalette() {
     else if (!placedIds.has(d.id) && !p.widgets.some((w) => w.id === d.id)) items.push({ id: d.id, label: d.name });
   }
   items.sort((a, b) => a.label.localeCompare(b.label));
-  for (const it of items) {
-    if (f && !it.label.toLowerCase().includes(f) && !(it.id || it.base).includes(f)) continue;
-    const d = def(it.id || it.base), gs = gateState(d.gate);
-    const row = document.createElement("div"); row.className = "pal";
-    const badges = [gs === false ? "no hw?" : "", d.screen ? "screen" : "", d.build ? "build" : "", d.plugin ? "plugin" : ""].filter(Boolean).join(" · ");
-    row.innerHTML = `<span class="ic">${iconFor(it.id || it.base)}</span><span class="n" title="${esc((it.id || it.base) + (d.gate ? "\nNeeds: " + d.gate : ""))}">${esc(it.label)}</span>${badges ? `<span class="b">${badges}</span>` : ""}`;
-    const b = document.createElement("button"); b.textContent = "Add";
-    b.onclick = () => placeWidget(it.multi ? nextInstance(it.base) : it.id);
-    row.appendChild(b); el.appendChild(row);
+  // Two sections: the plugins installed on the printer read last, then HelixScreen's own widgets.
+  const fromPlugin = (it) => !!def(it.id || it.base).plugin;
+  const groups = [["Plugins", items.filter(fromPlugin)], ["HelixScreen", items.filter((it) => !fromPlugin(it))]];
+  for (const [title, list] of groups) {
+    const shown = list.filter((it) => !f || it.label.toLowerCase().includes(f) || (it.id || it.base).includes(f));
+    if (!shown.length && (f || !(title === "Plugins" && Object.keys(PLUGIN_DEFS).length))) continue;
+    const h = document.createElement("div"); h.className = "palhead"; h.textContent = title;
+    if (title === "Plugins") h.title = "Widgets of the HelixScreen plugins installed on the printer (config/helixscreen/plugins)";
+    el.appendChild(h);
+    if (!shown.length) { const e = document.createElement("div"); e.className = "small"; e.textContent = "All placed on this page."; el.appendChild(e); }
+    for (const it of shown) {
+      const d = def(it.id || it.base), gs = gateState(d.gate);
+      const row = document.createElement("div"); row.className = "pal";
+      const badges = [gs === false ? "no hw?" : "", d.screen ? "screen" : "", d.build ? "build" : ""].filter(Boolean).join(" · ");
+      const tip = (it.id || it.base) + (d.plugin ? `\nFrom the ${d.plugin} plugin` + (d.desc ? ": " + d.desc : "") : "") + (d.gate ? "\nNeeds: " + d.gate : "");
+      row.innerHTML = `<span class="ic">${iconFor(it.id || it.base)}</span><span class="n" title="${esc(tip)}">${esc(it.label)}</span>${badges ? `<span class="b">${badges}</span>` : ""}`;
+      const b = document.createElement("button"); b.textContent = "Add";
+      b.onclick = () => placeWidget(it.multi ? nextInstance(it.base) : it.id);
+      row.appendChild(b); el.appendChild(row);
+    }
   }
 }
 
